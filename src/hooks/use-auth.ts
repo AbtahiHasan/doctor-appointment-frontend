@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, type UserProfile } from "@/lib/api";
+import { API_URL, parseApiResponse, type UserProfile } from "@/lib/api";
 import type { LoginInput, RegisterInput } from "@/lib/schemas/auth";
 
 export const ME_QUERY_KEY = ["me"] as const;
@@ -9,11 +9,15 @@ export const ME_QUERY_KEY = ["me"] as const;
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: LoginInput) =>
-      apiFetch<UserProfile>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }),
+    mutationFn: async (payload: LoginInput) =>
+      parseApiResponse<UserProfile>(
+        await fetch(`${API_URL}/auth/login`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      ),
     onSuccess: (user) => {
       queryClient.setQueryData(ME_QUERY_KEY, user);
     },
@@ -23,11 +27,15 @@ export function useLogin() {
 export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ phone, ...rest }: RegisterInput) =>
-      apiFetch<UserProfile>("/auth/register", {
-        method: "POST",
-        body: JSON.stringify({ ...rest, ...(phone ? { phone } : {}) }),
-      }),
+    mutationFn: async ({ phone, ...rest }: RegisterInput) =>
+      parseApiResponse<UserProfile>(
+        await fetch(`${API_URL}/auth/register`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...rest, ...(phone ? { phone } : {}) }),
+        }),
+      ),
     onSuccess: (user) => {
       queryClient.setQueryData(ME_QUERY_KEY, user);
     },
@@ -37,7 +45,13 @@ export function useRegister() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiFetch<void>("/auth/logout", { method: "POST" }),
+    mutationFn: async () =>
+      parseApiResponse<void>(
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+        }),
+      ),
     onSettled: () => {
       queryClient.removeQueries({ queryKey: ME_QUERY_KEY });
     },

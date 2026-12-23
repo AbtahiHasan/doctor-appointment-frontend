@@ -45,19 +45,12 @@ function formatDetails(details: unknown): string | undefined {
   return typeof details === "string" ? details : undefined;
 }
 
-export async function apiFetch<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...init.headers,
-    },
-  });
-
+/**
+ * Unwraps the backend envelope ({ success, message, data }) from a fetch
+ * Response already made by a TanStack Query queryFn/mutationFn.
+ * Throws ApiError on failure; returns undefined for 204 responses.
+ */
+export async function parseApiResponse<T>(res: Response): Promise<T> {
   if (res.status === 204) {
     return undefined as T;
   }
@@ -76,6 +69,78 @@ export async function apiFetch<T>(
   }
 
   return body.data;
+}
+
+export interface Specialization {
+  id: string;
+  name: string;
+  description: string | null;
+  created_at: string;
+}
+
+export interface DoctorUserSummary {
+  id: string;
+  name: string;
+  email: string;
+  avatar_url: string | null;
+}
+
+export interface DoctorProfile {
+  id: string;
+  user_id: string;
+  specialization_id: string;
+  medical_license_number: string;
+  qualification: string | null;
+  experience_years: number | null;
+  bio: string | null;
+  consultation_fee: string | number | null;
+  is_approved: boolean;
+  user: DoctorUserSummary & { role: string };
+  specialization: Specialization;
+}
+
+export interface DoctorSlot {
+  id: string;
+  doctor_id: string;
+  slot_date: string;
+  start_time: string;
+  end_time: string;
+  status: string;
+}
+
+export interface PatientProfile {
+  id: string;
+  user_id: string;
+  date_of_birth: string | null;
+  address: string | null;
+  user: UserProfile;
+}
+
+export type AppointmentStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "COMPLETED";
+
+export interface Appointment {
+  id: string;
+  patient_id: string;
+  slot_id: string;
+  reason: string | null;
+  status: AppointmentStatus;
+  rejection_reason: string | null;
+  cancellation_reason: string | null;
+  consultation_fee: string | number | null;
+  created_at: string;
+  slot: DoctorSlot & {
+    doctor_profile: {
+      id: string;
+      consultation_fee: string | number | null;
+      user: DoctorUserSummary;
+      specialization: Specialization;
+    };
+  };
 }
 
 export function googleSignInUrl(): string {
