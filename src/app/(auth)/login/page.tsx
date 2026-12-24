@@ -113,7 +113,7 @@ function LoginForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <GoogleSignInButton />
+      <GoogleSignInButton next={next} />
 
       <p className="text-center text-sm text-muted-foreground">
         No account yet?{" "}

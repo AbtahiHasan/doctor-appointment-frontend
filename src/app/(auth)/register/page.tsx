@@ -64,7 +64,7 @@ function RegisterForm() {
       </div>
 
       <ul className="grid gap-1.5 text-sm text-muted-foreground">
-        {["Book verified doctors", "Track confirmations", "Cancel or reschedule anytime"].map(
+        {["Book verified doctors", "Track confirmations", "Cancel or rebook anytime"].map(
           (item) => (
             <li key={item} className="flex items-center gap-2">
               <CheckCircle2 className="size-4 text-secondary" />
@@ -144,7 +144,7 @@ function RegisterForm() {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <GoogleSignInButton />
+      <GoogleSignInButton next={next} />
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

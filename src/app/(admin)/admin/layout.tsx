@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminSidebarContent, AdminTopbar } from "@/components/admin-nav";
-import { getMeServer } from "@/lib/server-auth";
+import { getCurrentPath, getMeServer, loginHref } from "@/lib/server-auth";
 
 // Auth-gated area: depends on request cookies, so render per-request.
 export const instant = false;
@@ -13,7 +13,7 @@ export default async function AdminLayout({
 }) {
   const user = await getMeServer();
   if (!user) {
-    redirect("/login?next=/admin");
+    redirect(loginHref(await getCurrentPath()));
   }
   if (user.role !== "ADMIN") {
     redirect("/");
