@@ -81,9 +81,24 @@
   --sidebar-accent-foreground: #0F172A;
   --sidebar-border: #E2E8F0;
   --sidebar-ring: #2563EB;
+
+  /* Elevation & layout tokens */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 10px 30px -18px rgb(15 23 42 / 0.28);
+  --shadow-lift: 0 1px 2px rgb(15 23 42 / 0.05), 0 18px 42px -20px rgb(15 23 42 / 0.35);
+  --shadow-focus: 0 0 0 4px rgb(37 99 235 / 0.14);
+  --container-page: 72rem;
+
+  /* Editorial marketing surface (home page) */
+  --paper: #faf8f2;
+  --paper-line: #e3ddd0;
+  --ink: #10151d;
+  --terracotta: #b45309;
 }
 
-
+@theme inline {
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+}
 
 @layer base {
   * {
@@ -91,9 +106,69 @@
   }
   body {
     @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
     color-scheme: light;
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: rgb(37 99 235 / 0.16);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight;
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .page-container {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8;
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  .shadow-lift {
+    box-shadow: var(--shadow-lift);
+  }
+  .text-gradient {
+    background: linear-gradient(90deg, #1d4ed8 0%, #0d9488 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .font-display {
+    font-family: var(--font-fraunces), ui-serif, Georgia, "Times New Roman", serif;
+    font-optical-sizing: auto;
+  }
+  .animate-fade-up {
+    animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
