@@ -28,7 +28,7 @@ const STEPS = [
   {
     title: "Walk in, not call in",
     description:
-      "Track confirmation, reschedule, or cancel from your dashboard. Updates arrive as they happen.",
+      "Track confirmation, cancel, or rebook from your dashboard. Updates arrive as they happen.",
   },
 ];
 
@@ -85,12 +85,12 @@ const FAQS = [
   {
     question: "Is my appointment confirmed immediately?",
     answer:
-      "Booking requests start as pending. The doctor confirms or rejects the request, and your dashboard updates automatically. You can also see confirmations in your notifications.",
+      "No. Booking requests start as pending. Once your payment succeeds, the doctor confirms or rejects the request and your dashboard updates automatically. You can also see the outcome in your notifications.",
   },
   {
-    question: "Can I reschedule or cancel?",
+    question: "Can I cancel or rebook?",
     answer:
-      "Yes. From My appointments you can cancel a pending or confirmed visit, or reschedule it by picking a new slot. The old slot is released for other patients.",
+      "Yes. Cancel a pending or confirmed visit from My appointments. To change the time, cancel and book a new slot — the old slot is released for other patients.",
   },
   {
     question: "How much will the consultation cost?",
@@ -100,7 +100,7 @@ const FAQS = [
   {
     question: "Do I need to pay online?",
     answer:
-      "Pay securely online via SSLCommerz when you book. Once payment succeeds your appointment is confirmed automatically.",
+      "Pay securely online via SSLCommerz when you book. Your payment holds the slot, then the doctor confirms the appointment. If they reject it, your payment is refunded.",
   },
 ];
 
@@ -265,7 +265,7 @@ export default function HomePage() {
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#47505E]">
               The dashboard keeps the practical parts — confirmation, fees,
-              rescheduling — out of your way. No phone calls, no lost paper
+              cancellations — out of your way. No phone calls, no lost paper
               slips.
             </p>
             <Link

@@ -5,7 +5,7 @@ import { CalendarCheck, CheckCircle2, ShieldCheck, Stethoscope } from "lucide-re
 const POINTS = [
   "Verified specialists across every major field",
   "Real availability — pick a slot, not a callback",
-  "Track confirmations, reschedules, and history",
+  "Track confirmations, cancellations, and history",
 ];
 
 export default function AuthLayout({ children }: { children: ReactNode }) {

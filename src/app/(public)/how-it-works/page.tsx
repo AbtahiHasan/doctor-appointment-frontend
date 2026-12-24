@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "Learn how booking, confirmation, rescheduling, and cancellation work on Doctor Appointment.",
+    "Learn how booking, payment, confirmation, and cancellation work on Doctor Appointment.",
 };
 
 const STEPS = [
@@ -46,7 +46,7 @@ const STEPS = [
   {
     icon: UserRoundCheck,
     title: "Get confirmation",
-    body: "Your request starts as Pending. The doctor confirms or rejects it, and you see the update in your dashboard and notifications.",
+    body: "Pay securely to hold the slot. Your request stays Pending until the doctor confirms or rejects it, and you see the update in your dashboard and notifications.",
     points: [
       "Status changes are visible in My appointments",
       "Doctor rejection includes a reason when provided",
@@ -86,8 +86,8 @@ const STATUSES = [
 const HELP = [
   {
     icon: CalendarClock,
-    title: "Rescheduling",
-    body: "Cancel your current appointment and pick a new slot with the same doctor. The old time is released right away.",
+    title: "Changing your time",
+    body: "Need a different slot? Cancel the current appointment and book a new one with the same doctor. The old time is released right away.",
   },
   {
     icon: XCircle,

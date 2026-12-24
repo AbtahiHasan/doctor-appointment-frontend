@@ -66,7 +66,7 @@ function SuccessContent() {
           {isCancelled
             ? "Booking cancelled"
             : isPaid
-              ? "Payment received — appointment confirmed"
+              ? "Payment received — waiting for doctor confirmation"
               : paymentFailed
                 ? "Payment did not go through"
                 : "Appointment requested"}
@@ -75,12 +75,12 @@ function SuccessContent() {
           {isCancelled
             ? "Payment was not completed in time, so this booking was cancelled and the slot was released."
             : isPaid
-              ? "Your payment was successful and the doctor has received your confirmed booking."
+              ? "Your payment was successful. The doctor will confirm your booking shortly — you'll get a notification when they do."
               : paymentFailed
                 ? "Your payment did not complete. The slot was released, so please book again to try another time."
                 : paymentOutcome === "pending"
-                  ? "Payment hasn't started yet. Complete it below to confirm your appointment."
-                  : "Complete payment to confirm this appointment, or retry any time from My appointments."}
+                  ? "Payment hasn't started yet. Complete it below to keep your slot."
+                  : "Complete payment to keep this slot, or retry any time from My appointments."}
         </p>
         {isCancelled && doctorId && (
           <div className="mt-4">
@@ -179,7 +179,7 @@ function SuccessContent() {
               {isCancelled
                 ? "This booking was cancelled and the slot was released. You can book another time."
                 : isPaid || appointment.status === "CONFIRMED"
-                  ? "This appointment is confirmed. Please arrive a few minutes early."
+                  ? "Payment received. The doctor will confirm your appointment — you'll get a notification when they do."
                   : "Payment is still pending. Complete it within 30 minutes to keep this slot."}
             </div>
           </div>

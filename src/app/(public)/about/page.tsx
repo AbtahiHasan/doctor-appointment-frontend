@@ -34,7 +34,7 @@ const VALUES = [
   {
     icon: HeartHandshake,
     title: "Care that respects time",
-    body: "Booking, rescheduling, and cancellation are designed to take seconds, not phone calls.",
+    body: "Booking, cancelling, and rebooking are designed to take seconds, not phone calls.",
   },
 ];
 
