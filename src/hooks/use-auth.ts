@@ -1,10 +1,23 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_URL, parseApiResponse, type UserProfile } from "@/lib/api";
 import type { LoginInput, RegisterInput } from "@/lib/schemas/auth";
 
 export const ME_QUERY_KEY = ["me"] as const;
+
+/** Current session user; resolves to an error for guests (retry disabled). */
+export function useMe() {
+  return useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: async ({ signal }) =>
+      parseApiResponse<UserProfile>(
+        await fetch(`${API_URL}/auth/me`, { credentials: "include", signal }),
+      ),
+    retry: false,
+    staleTime: 60_000,
+  });
+}
 
 export function useLogin() {
   const queryClient = useQueryClient();

@@ -50,13 +50,15 @@ function formatDetails(details: unknown): string | undefined {
  * Response already made by a TanStack Query queryFn/mutationFn.
  * Throws ApiError on failure; returns undefined for 204 responses.
  */
-export async function parseApiResponse<T>(res: Response): Promise<T> {
+async function parseEnvelope<T>(
+  res: Response,
+): Promise<(ApiResponse<T> & { details?: unknown; meta?: PaginationMeta }) | null> {
   if (res.status === 204) {
-    return undefined as T;
+    return null;
   }
 
   const body = (await res.json().catch(() => null)) as
-    | (ApiResponse<T> & { details?: unknown })
+    | (ApiResponse<T> & { details?: unknown; meta?: PaginationMeta })
     | null;
 
   if (!res.ok || !body?.success) {
@@ -68,7 +70,34 @@ export async function parseApiResponse<T>(res: Response): Promise<T> {
     );
   }
 
-  return body.data;
+  return body;
+}
+
+export async function parseApiResponse<T>(res: Response): Promise<T> {
+  const body = await parseEnvelope<T>(res);
+  return (body?.data ?? undefined) as T;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
+export async function parsePaginatedResponse<T>(
+  res: Response,
+): Promise<Paginated<T>> {
+  const body = await parseEnvelope<T[]>(res);
+  return {
+    items: body?.data ?? [],
+    meta: body?.meta ?? { page: 1, limit: 10, total: 0, totalPages: 1 },
+  };
 }
 
 export interface Specialization {
@@ -97,6 +126,17 @@ export interface DoctorProfile {
   is_approved: boolean;
   user: DoctorUserSummary & { role: string };
   specialization: Specialization;
+  availability?: DoctorAvailability[];
+}
+
+export interface DoctorAvailability {
+  id: string;
+  doctor_id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  slot_duration_minutes: number;
+  is_active: boolean;
 }
 
 export interface DoctorSlot {
@@ -141,6 +181,70 @@ export interface Appointment {
       specialization: Specialization;
     };
   };
+  patient?: {
+    user: DoctorUserSummary;
+  } | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Public (marketing site) types                                       */
+/* ------------------------------------------------------------------ */
+
+export interface PublicSpecialization {
+  id: string;
+  name: string;
+  description: string | null;
+  doctor_count: number;
+}
+
+export interface PublicDoctorSummary {
+  id: string;
+  qualification: string | null;
+  experience_years: number | null;
+  bio: string | null;
+  consultation_fee: string | number | null;
+  is_approved: boolean;
+  created_at: string;
+  user: { name: string; avatar_url: string | null };
+  specialization: { id: string; name: string; description: string | null };
+  next_available_date: string | null;
+}
+
+export interface PublicDoctorAvailability {
+  id: string;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  slot_duration_minutes: number;
+}
+
+export interface PublicDoctorDetail extends PublicDoctorSummary {
+  availability: PublicDoctorAvailability[];
+}
+
+export interface PublicStats {
+  doctors: number;
+  specializations: number;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  appointment_id: string | null;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+const ROLE_HOME_PATHS: Record<string, string> = {
+  PATIENT: "/dashboard",
+  DOCTOR: "/doctor",
+  ADMIN: "/",
+};
+
+export function getRoleHomePath(role: string): string {
+  return ROLE_HOME_PATHS[role] ?? "/";
 }
 
 export function googleSignInUrl(): string {

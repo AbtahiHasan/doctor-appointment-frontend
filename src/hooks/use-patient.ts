@@ -4,16 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   API_URL,
   parseApiResponse,
+  parsePaginatedResponse,
   type Appointment,
+  type AppNotification,
   type DoctorProfile,
   type DoctorSlot,
   type PatientProfile,
   type Specialization,
 } from "@/lib/api";
-import type {
-  BookAppointmentInput,
-  PatientProfileInput,
-} from "@/lib/schemas/booking";
+import type { PatientProfileInput } from "@/lib/schemas/booking";
 import type {
   ChangePasswordPayload,
   UpdateAccountInput,
@@ -36,13 +35,23 @@ export function useSpecializations() {
   });
 }
 
-export function useDoctors(specializationId?: string) {
-  const qs = specializationId ? `?specialization_id=${specializationId}` : "";
+export interface DoctorListParams {
+  specialization_id?: string;
+  q?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+export function useDoctors(params: DoctorListParams = {}) {
+  const qs = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== "") as [string, string][],
+  ).toString();
   return useQuery({
-    queryKey: ["doctors", specializationId ?? "all"],
+    queryKey: ["doctors", params],
     queryFn: async ({ signal }) =>
-      parseApiResponse<DoctorProfile[]>(
-        await fetch(`${API_URL}/doctors${qs}`, {
+      parsePaginatedResponse<DoctorProfile>(
+        await fetch(`${API_URL}/doctors${qs ? `?${qs}` : ""}`, {
           credentials: "include",
           signal,
         }),
@@ -64,12 +73,23 @@ export function useDoctorSlots(doctorId?: string, date?: string) {
   });
 }
 
-export function useMyAppointments() {
+export interface MyAppointmentsParams {
+  status?: string;
+  q?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+export function useMyAppointments(params: MyAppointmentsParams = {}) {
+  const qs = new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== "") as [string, string][],
+  ).toString();
   return useQuery({
-    queryKey: ["my-appointments"],
+    queryKey: ["my-appointments", params],
     queryFn: async ({ signal }) =>
-      parseApiResponse<Appointment[]>(
-        await fetch(`${API_URL}/appointments/me`, {
+      parsePaginatedResponse<Appointment>(
+        await fetch(`${API_URL}/appointments/me${qs ? `?${qs}` : ""}`, {
           credentials: "include",
           signal,
         }),
@@ -80,7 +100,7 @@ export function useMyAppointments() {
 export function useCreateAppointment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: BookAppointmentInput) =>
+    mutationFn: async (payload: { slot_id: string; reason?: string }) =>
       parseApiResponse<Appointment>(
         await fetch(`${API_URL}/appointments`, {
           method: "POST",
@@ -102,18 +122,106 @@ export function useCreateAppointment() {
 export function useCancelAppointment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (appointmentId: string) =>
+    mutationFn: async ({
+      id,
+      reason,
+    }: {
+      id: string;
+      reason?: string;
+    }) =>
       parseApiResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/${appointmentId}/cancel`, {
+        await fetch(`${API_URL}/appointments/${id}/cancel`, {
           method: "PATCH",
           credentials: "include",
           headers: JSON_HEADERS,
-          body: JSON.stringify({}),
+          body: JSON.stringify(
+            reason ? { cancellation_reason: reason } : {},
+          ),
+        }),
+      ),
+    onSuccess: (appointment) => {
+      queryClient.setQueryData(["appointment", appointment.id], appointment);
+      void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+      void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+export function useAppointment(id?: string) {
+  return useQuery({
+    queryKey: ["appointment", id ?? ""],
+    queryFn: async ({ signal }) =>
+      parseApiResponse<Appointment>(
+        await fetch(`${API_URL}/appointments/${id}`, {
+          credentials: "include",
+          signal,
+        }),
+      ),
+    enabled: Boolean(id),
+  });
+}
+
+export function useNotifications() {
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: async ({ signal }) =>
+      parseApiResponse<AppNotification[]>(
+        await fetch(`${API_URL}/notifications/me`, {
+          credentials: "include",
+          signal,
+        }),
+      ),
+    staleTime: 30_000,
+  });
+}
+
+export function useUnreadNotificationCount(enabled = true) {
+  return useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: async ({ signal }) =>
+      parseApiResponse<number>(
+        await fetch(`${API_URL}/notifications/me/unread-count`, {
+          credentials: "include",
+          signal,
+        }),
+      ),
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useMarkNotificationRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (notificationId: string) =>
+      parseApiResponse<AppNotification>(
+        await fetch(`${API_URL}/notifications/${notificationId}/read`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: JSON_HEADERS,
         }),
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
-      void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      parseApiResponse<{ updated: number }>(
+        await fetch(`${API_URL}/notifications/me/read-all`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: JSON_HEADERS,
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
