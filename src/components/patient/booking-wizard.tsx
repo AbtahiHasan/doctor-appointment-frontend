@@ -620,10 +620,10 @@ export function BookingWizard() {
               )}
               <p className="flex items-start gap-1.5 rounded-xl bg-blue-50 px-3 py-2.5 text-xs text-blue-800">
                 <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
-                You will be taken to SSLCommerz to pay securely. Your
-                appointment is confirmed as soon as the payment succeeds.
-                Complete payment within 30 minutes to keep this slot — unpaid
-                bookings are cancelled automatically.
+                You will be taken to SSLCommerz to pay securely. After payment
+                the doctor reviews and confirms your booking. Complete payment
+                within 30 minutes to keep this slot — unpaid bookings are
+                cancelled automatically.
               </p>
             </div>
           </div>
@@ -675,8 +675,8 @@ export function BookingWizard() {
               ) : (
                 <>
                   {doctor?.consultation_fee && Number(doctor.consultation_fee) > 0
-                    ? `Pay ${formatFee(doctor.consultation_fee)} & confirm`
-                    : "Confirm booking"}
+                    ? `Pay ${formatFee(doctor.consultation_fee)} & request`
+                    : "Request booking"}
                   <CheckCircle2 className="size-4" />
                 </>
               )}

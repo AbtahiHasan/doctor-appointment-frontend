@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { CalendarClock, CreditCard, Loader2, XCircle } from "lucide-react";
+import { CreditCard, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,13 +28,15 @@ export function AppointmentActions({
   className?: string;
   compact?: boolean;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const cancelMutation = useCancelAppointment();
   const payMutation = useInitiatePayment();
   const isPaid = appointment.payments?.[0]?.status === "PAID";
-  const showPayNow = appointment.status === "PENDING" && !isPaid && Number(appointment.consultation_fee ?? 0) > 0;
-  const [mode, setMode] = useState<"cancel" | "reschedule" | null>(null);
+  const showPayNow =
+    appointment.status === "PENDING" &&
+    !isPaid &&
+    Number(appointment.consultation_fee ?? 0) > 0;
+  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
 
   const doctor = appointment.slot.doctor_profile;
@@ -46,7 +47,7 @@ export function AppointmentActions({
 
   function close() {
     if (cancelMutation.isPending) return;
-    setMode(null);
+    setOpen(false);
     setReason("");
   }
 
@@ -55,13 +56,13 @@ export function AppointmentActions({
       { id: appointment.id, reason: reason.trim() || undefined },
       {
         onSuccess: () => {
-          if (mode === "reschedule") {
-            toast.success("Old appointment cancelled", "Pick a new slot.");
-            router.push(`/dashboard/book?doctor=${doctor.id}`);
-            return;
-          }
-          toast.success("Appointment cancelled", "The slot is open again.");
-          setMode(null);
+          toast.success(
+            "Appointment cancelled",
+            isPaid
+              ? "The slot is open again and your payment has been queued for refund."
+              : "The slot is open again.",
+          );
+          setOpen(false);
           setReason("");
         },
         onError: (error) => {
@@ -86,42 +87,32 @@ export function AppointmentActions({
             disabled={payMutation.isPending}
             onClick={() => payMutation.mutate(appointment.id)}
           >
-            {payMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CreditCard className="size-3.5" />}
+            {payMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <CreditCard className="size-3.5" />
+            )}
             Pay now
           </Button>
         )}
         <Button
-          variant="outline"
-          size={compact ? "sm" : "default"}
-          className="h-8"
-          onClick={() => setMode("reschedule")}
-        >
-          <CalendarClock className="size-3.5" />
-          Reschedule
-        </Button>
-        <Button
           variant="ghost"
           size={compact ? "sm" : "default"}
           className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => setMode("cancel")}
+          onClick={() => setOpen(true)}
         >
           <XCircle className="size-3.5" />
           Cancel
         </Button>
       </div>
 
-      <Dialog open={mode !== null} onOpenChange={(open) => !open && close()}>
+      <Dialog open={open} onOpenChange={(next) => !next && close()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {mode === "reschedule"
-                ? "Reschedule this appointment?"
-                : "Cancel this appointment?"}
-            </DialogTitle>
+            <DialogTitle>Cancel this appointment?</DialogTitle>
             <DialogDescription>
-              {mode === "reschedule"
-                ? `Your ${when} visit with ${doctor.user.name} will be cancelled and you will pick a new slot with the same doctor.`
-                : `Your ${when} visit with ${doctor.user.name} will be cancelled. The slot becomes available to other patients.`}
+              Your {when} visit with {doctor.user.name} will be cancelled. The
+              slot becomes available to other patients.
             </DialogDescription>
           </DialogHeader>
 
@@ -154,16 +145,14 @@ export function AppointmentActions({
               Keep appointment
             </Button>
             <Button
-              variant={mode === "cancel" ? "destructive" : "default"}
+              variant="destructive"
               onClick={submit}
               disabled={cancelMutation.isPending}
             >
               {cancelMutation.isPending && (
                 <Loader2 className="size-4 animate-spin" />
               )}
-              {mode === "reschedule"
-                ? "Cancel and pick new slot"
-                : "Cancel appointment"}
+              Cancel appointment
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,15 +10,29 @@ import {
   FileText,
   Hash,
   Stethoscope,
+  Trash2,
   UserRound,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentActions } from "@/components/patient/appointment-actions";
 import { Avatar } from "@/components/ui/avatar";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAppointment } from "@/hooks/use-patient";
+import { useToast } from "@/components/ui/toast";
+import { useAppointment, useDeleteAppointment } from "@/hooks/use-patient";
+import { ApiError, type Appointment } from "@/lib/api";
 import {
   formatDateLong,
   formatFee,
@@ -44,6 +59,70 @@ function Row({
         <div className="text-sm font-medium">{children}</div>
       </div>
     </div>
+  );
+}
+
+function DeleteAppointmentButton({
+  appointment,
+}: {
+  appointment: Appointment;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const deleteMutation = useDeleteAppointment();
+  const canDelete =
+    appointment.status === "CANCELLED" ||
+    appointment.status === "REJECTED" ||
+    (appointment.status === "PENDING" &&
+      (appointment.payments?.length ?? 0) === 0);
+
+  if (!canDelete) return null;
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="ghost"
+            className="text-muted-foreground hover:text-destructive"
+          />
+        }
+      >
+        <Trash2 className="size-4" />
+        Delete record
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this appointment?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This permanently removes the booking from your history. This cannot
+            be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() =>
+              deleteMutation.mutate(appointment.id, {
+                onSuccess: () => {
+                  toast.success("Appointment deleted");
+                  router.push("/dashboard/appointments");
+                  router.refresh();
+                },
+                onError: (error) =>
+                  toast.error(
+                    "Could not delete the appointment",
+                    error instanceof ApiError ? error.message : undefined,
+                  ),
+              })
+            }
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -189,8 +268,8 @@ export function AppointmentDetail({ id }: { id: string }) {
             <p className="rounded-xl bg-blue-50 px-3.5 py-3 text-xs text-blue-800">
               {appointment.status === "PENDING"
                 ? appointment.payments?.[0]?.status === "PAID"
-                  ? "Payment received and this appointment is confirmed."
-                  : "Complete payment to confirm this appointment. You can retry payment any time before it is confirmed."
+                  ? "Payment received. Waiting for the doctor to confirm this appointment."
+                  : "Complete payment to keep this slot. You can retry payment any time before the booking expires."
                 : "This visit is confirmed. Please arrive a few minutes before your slot."}
             </p>
           )}
@@ -198,7 +277,10 @@ export function AppointmentDetail({ id }: { id: string }) {
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AppointmentActions appointment={appointment} />
+        <div className="flex flex-wrap items-center gap-2">
+          <AppointmentActions appointment={appointment} />
+          <DeleteAppointmentButton appointment={appointment} />
+        </div>
         <Link
           href={`/dashboard/book?doctor=${doctor.id}`}
           className={cn(buttonVariants({ variant: "ghost" }))}

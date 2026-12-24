@@ -148,6 +148,24 @@ export function useCancelAppointment() {
   });
 }
 
+export function useDeleteAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      parseApiResponse<void>(
+        await fetch(`${API_URL}/appointments/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
+      void queryClient.invalidateQueries({ queryKey: ["doctor-slots"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
 export function useAppointment(id?: string) {
   return useQuery({
     queryKey: ["appointment", id ?? ""],
