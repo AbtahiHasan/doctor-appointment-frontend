@@ -1,22 +1,18 @@
-import { redirect } from "next/navigation";
+"use client";
+
 import type { ReactNode } from "react";
 import { AdminSidebarContent, AdminTopbar } from "@/components/admin-nav";
-import { getCurrentPath, getMeServer, loginHref } from "@/lib/server-auth";
+import { useRoleGuard } from "@/hooks/use-role-guard";
 
-// Auth-gated area: depends on request cookies, so render per-request.
-export const instant = false;
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, ready } = useRoleGuard("ADMIN");
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const user = await getMeServer();
-  if (!user) {
-    redirect(loginHref(await getCurrentPath()));
-  }
-  if (user.role !== "ADMIN") {
-    redirect("/");
+  if (!ready || !user) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8">
+        <span className="text-sm text-muted-foreground">Loading…</span>
+      </div>
+    );
   }
 
   const sidebarUser = {

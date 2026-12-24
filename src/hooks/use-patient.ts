@@ -18,6 +18,7 @@ import type {
   UpdateAccountInput,
 } from "@/lib/schemas/profile";
 import type { UserProfile } from "@/lib/api";
+import { authFetch } from "@/lib/auth-fetch";
 import { ME_QUERY_KEY } from "./use-auth";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
@@ -27,8 +28,7 @@ export function useSpecializations() {
     queryKey: ["specializations"],
     queryFn: async ({ signal }) =>
       parseApiResponse<Specialization[]>(
-        await fetch(`${API_URL}/specializations`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/specializations`, {
           signal,
         }),
       ),
@@ -51,8 +51,7 @@ export function useDoctors(params: DoctorListParams = {}) {
     queryKey: ["doctors", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<DoctorProfile>(
-        await fetch(`${API_URL}/doctors${qs ? `?${qs}` : ""}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/doctors${qs ? `?${qs}` : ""}`, {
           signal,
         }),
       ),
@@ -64,8 +63,7 @@ export function useDoctorSlots(doctorId?: string, date?: string) {
     queryKey: ["doctor-slots", doctorId ?? "", date ?? ""],
     queryFn: async ({ signal }) =>
       parseApiResponse<DoctorSlot[]>(
-        await fetch(`${API_URL}/doctors/${doctorId}/slots?date=${date}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/doctors/${doctorId}/slots?date=${date}`, {
           signal,
         }),
       ),
@@ -89,8 +87,7 @@ export function useMyAppointments(params: MyAppointmentsParams = {}) {
     queryKey: ["my-appointments", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/me${qs ? `?${qs}` : ""}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/appointments/me${qs ? `?${qs}` : ""}`, {
           signal,
         }),
       ),
@@ -102,9 +99,8 @@ export function useCreateAppointment() {
   return useMutation({
     mutationFn: async (payload: { slot_id: string; reason?: string }) =>
       parseApiResponse<Appointment>(
-        await fetch(`${API_URL}/appointments`, {
+        await authFetch(`${API_URL}/appointments`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify({
             slot_id: payload.slot_id,
@@ -130,9 +126,8 @@ export function useCancelAppointment() {
       reason?: string;
     }) =>
       parseApiResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/${id}/cancel`, {
+        await authFetch(`${API_URL}/appointments/${id}/cancel`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(
             reason ? { cancellation_reason: reason } : {},
@@ -153,9 +148,8 @@ export function useDeleteAppointment() {
   return useMutation({
     mutationFn: async (id: string) =>
       parseApiResponse<void>(
-        await fetch(`${API_URL}/appointments/${id}`, {
+        await authFetch(`${API_URL}/appointments/${id}`, {
           method: "DELETE",
-          credentials: "include",
         }),
       ),
     onSuccess: () => {
@@ -171,8 +165,7 @@ export function useAppointment(id?: string) {
     queryKey: ["appointment", id ?? ""],
     queryFn: async ({ signal }) =>
       parseApiResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/${id}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/appointments/${id}`, {
           signal,
         }),
       ),
@@ -185,8 +178,7 @@ export function useNotifications() {
     queryKey: ["notifications"],
     queryFn: async ({ signal }) =>
       parseApiResponse<AppNotification[]>(
-        await fetch(`${API_URL}/notifications/me`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/notifications/me`, {
           signal,
         }),
       ),
@@ -199,8 +191,7 @@ export function useUnreadNotificationCount(enabled = true) {
     queryKey: ["notifications", "unread-count"],
     queryFn: async ({ signal }) =>
       parseApiResponse<number>(
-        await fetch(`${API_URL}/notifications/me/unread-count`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/notifications/me/unread-count`, {
           signal,
         }),
       ),
@@ -215,9 +206,8 @@ export function useMarkNotificationRead() {
   return useMutation({
     mutationFn: async (notificationId: string) =>
       parseApiResponse<AppNotification>(
-        await fetch(`${API_URL}/notifications/${notificationId}/read`, {
+        await authFetch(`${API_URL}/notifications/${notificationId}/read`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
         }),
       ),
@@ -232,9 +222,8 @@ export function useMarkAllNotificationsRead() {
   return useMutation({
     mutationFn: async () =>
       parseApiResponse<{ updated: number }>(
-        await fetch(`${API_URL}/notifications/me/read-all`, {
+        await authFetch(`${API_URL}/notifications/me/read-all`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
         }),
       ),
@@ -249,8 +238,7 @@ export function usePatientProfile() {
     queryKey: ["patient-profile"],
     queryFn: async ({ signal }) =>
       parseApiResponse<PatientProfile>(
-        await fetch(`${API_URL}/patients/me`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/patients/me`, {
           signal,
         }),
       ),
@@ -262,9 +250,8 @@ export function useUpdatePatientProfile() {
   return useMutation({
     mutationFn: async (payload: PatientProfileInput) =>
       parseApiResponse<PatientProfile>(
-        await fetch(`${API_URL}/patients/me`, {
+        await authFetch(`${API_URL}/patients/me`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify({
             ...(payload.date_of_birth
@@ -286,9 +273,8 @@ export function useUpdateAccount() {
   return useMutation({
     mutationFn: async (payload: UpdateAccountInput) =>
       parseApiResponse<UserProfile>(
-        await fetch(`${API_URL}/users/me`, {
+        await authFetch(`${API_URL}/users/me`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify({
             name: payload.name,
@@ -309,9 +295,8 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: async (payload: ChangePasswordPayload) =>
       parseApiResponse<UserProfile>(
-        await fetch(`${API_URL}/auth/change-password`, {
+        await authFetch(`${API_URL}/auth/change-password`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),

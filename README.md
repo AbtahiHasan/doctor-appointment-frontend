@@ -90,8 +90,8 @@ One seeded account per role (from `backend/prisma/seed.ts`):
 
 > Replace these placeholders with the deployed URLs before submitting.
 
-- Frontend: `<ADD_LIVE_FRONTEND_URL>`
-- Backend API: `<ADD_LIVE_BACKEND_URL>/api`
+- Frontend: `https://doctor-portal-xi.vercel.app`
+- Backend API: `https://doctor-appointment-backend-055e.onrender.com/api`
 
 ## Project structure
 
@@ -106,29 +106,35 @@ src/
   components/
     admin/, patient/, doctor/, ui/
   hooks/         # TanStack Query hooks per domain
-  lib/           # API client, schemas, formatting, server auth
-  proxy.ts       # route gate + login redirect-back
+  lib/           # API client, token storage, auth fetch, schemas, formatting
 ```
 
 ## Design decisions
 
 ### Token storage
 
-Authentication uses **httpOnly cookies** issued by the backend, not
-`localStorage`. The browser attaches them automatically on credentialed
-requests, and no JavaScript (including third-party scripts) can read the token.
-This removes the classic XSS token-theft vector that comes with
-`localStorage`. The client never decodes the JWT for role checks: it calls
-`/auth/me` and lets the server decide. The trade-off is that every API call must
-send `credentials: "include"` and the backend CORS origin must match exactly.
+The backend returns an access/refresh token pair in the login and registration
+responses. Both are stored in `localStorage` (`src/lib/tokens.ts`), and every
+authenticated request goes through `authFetch` (`src/lib/auth-fetch.ts`), which
+attaches `Authorization: Bearer <access token>` and, on a 401, refreshes once
+using the rotating refresh token before retrying. Concurrent 401s share a single
+refresh request so rotation cannot race.
+
+This means any XSS can read the tokens, so keep the access token lifetime short
+and ship a strict CSP. The client never decodes the JWT for role checks: role
+gates call `/auth/me` and let the server decide.
 
 ### Route protection and redirect-back
 
-`src/proxy.ts` (Next 16's replacement for middleware) gates `/dashboard`,
-`/doctor` and `/admin`. When the access cookie is missing it redirects to
-`/login?next=<path>`, and the login form sends the user back to that path after
-signing in. Because a cookie can be present but expired, the role layouts also
-re-verify with `/auth/me` and re-login with the same `?next=` path.
+Because `localStorage` is invisible to Next middleware, `src/proxy.ts` was
+removed. Each role layout (`/dashboard`, `/doctor`, `/admin`) is a client
+component using `useRoleGuard`, which calls `/auth/me`, redirects guests to
+`/login?next=<path>` and sends the wrong role home. The login form returns the
+visitor to that `?next=` path after signing in.
+
+Google sign-in redirects to `/auth/google/callback?code=…`; that page exchanges
+the single-use code at `POST /api/auth/google/exchange`, stores the returned
+tokens and routes by role.
 
 ### Server state
 

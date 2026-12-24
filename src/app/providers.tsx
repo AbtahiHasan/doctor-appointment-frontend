@@ -13,6 +13,9 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 60_000,
             retry: 1,
+            // Auth tokens live in localStorage, which only exists in the
+            // browser — never attempt authenticated queries during SSR.
+            enabled: typeof window !== "undefined",
           },
         },
       }),

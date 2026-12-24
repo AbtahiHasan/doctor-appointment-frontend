@@ -10,6 +10,7 @@ import {
   type DoctorAvailability,
   type DoctorProfile,
 } from "@/lib/api";
+import { authFetch } from "@/lib/auth-fetch";
 import type {
   AvailabilityInput,
   DoctorProfileInput,
@@ -24,8 +25,7 @@ export function useMyDoctorProfile() {
     queryKey: ["my-doctor-profile"],
     queryFn: async ({ signal }) =>
       parseApiResponse<DoctorProfile>(
-        await fetch(`${API_URL}/doctors/me`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/doctors/me`, {
           signal,
         }),
       ),
@@ -37,9 +37,8 @@ export function useUpdateDoctorProfile() {
   return useMutation({
     mutationFn: async (payload: DoctorProfileInput) =>
       parseApiResponse<DoctorProfile>(
-        await fetch(`${API_URL}/doctors/me`, {
+        await authFetch(`${API_URL}/doctors/me`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -55,8 +54,7 @@ export function useMyAvailability() {
     queryKey: ["my-availability"],
     queryFn: async ({ signal }) =>
       parseApiResponse<DoctorAvailability[]>(
-        await fetch(`${API_URL}/doctors/me/availability`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/doctors/me/availability`, {
           signal,
         }),
       ),
@@ -68,9 +66,8 @@ export function useCreateAvailability() {
   return useMutation({
     mutationFn: async (payload: AvailabilityInput) =>
       parseApiResponse<DoctorAvailability>(
-        await fetch(`${API_URL}/doctors/me/availability`, {
+        await authFetch(`${API_URL}/doctors/me/availability`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -86,9 +83,8 @@ export function useDeleteAvailability() {
   return useMutation({
     mutationFn: async (id: string) =>
       parseApiResponse<void>(
-        await fetch(`${API_URL}/doctors/me/availability/${id}`, {
+        await authFetch(`${API_URL}/doctors/me/availability/${id}`, {
           method: "DELETE",
-          credentials: "include",
         }),
       ),
     onSuccess: () => {
@@ -108,9 +104,8 @@ export function useGenerateSlots() {
       payload: GenerateSlotsInput;
     }) =>
       parseApiResponse<{ created: number; doctor_id: string }>(
-        await fetch(`${API_URL}/doctors/${doctorId}/slots/generate`, {
+        await authFetch(`${API_URL}/doctors/${doctorId}/slots/generate`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -137,8 +132,7 @@ export function useDoctorAppointments(params: DoctorAppointmentsParams = {}) {
     queryKey: [...DOCTOR_APPOINTMENTS_KEY, params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/doctor${qs ? `?${qs}` : ""}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/appointments/doctor${qs ? `?${qs}` : ""}`, {
           signal,
         }),
       ),
@@ -153,9 +147,8 @@ function useAppointmentAction(
   return useMutation({
     mutationFn: async (input: { id: string; reason?: string }) =>
       parseApiResponse<Appointment>(
-        await fetch(`${API_URL}/appointments/${input.id}/${action}`, {
+        await authFetch(`${API_URL}/appointments/${input.id}/${action}`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(body ? body(input.reason ?? "") : {}),
         }),

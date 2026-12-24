@@ -15,6 +15,7 @@ import {
   type DoctorSlot,
   type Specialization,
 } from "@/lib/api";
+import { authFetch } from "@/lib/auth-fetch";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 const ADMIN_KEY = ["admin"] as const;
@@ -38,7 +39,7 @@ export function useAdminStats() {
     queryKey: [...ADMIN_KEY, "stats"],
     queryFn: async ({ signal }) =>
       parseApiResponse<AdminStats>(
-        await fetch(`${API_URL}/admin/stats`, { credentials: "include", signal }),
+        await authFetch(`${API_URL}/admin/stats`, {signal }),
       ),
     staleTime: 30_000,
   });
@@ -62,8 +63,7 @@ export function useAdminDoctors(params: AdminDoctorParams = {}) {
     queryKey: [...ADMIN_KEY, "doctors", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<AdminDoctor>(
-        await fetch(`${API_URL}/admin/doctors${toQuery(params)}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/admin/doctors${toQuery(params)}`, {
           signal,
         }),
       ),
@@ -76,7 +76,7 @@ export function useAdminDoctor(id?: string) {
     queryKey: [...ADMIN_KEY, "doctor", id ?? ""],
     queryFn: async ({ signal }) =>
       parseApiResponse<AdminDoctor>(
-        await fetch(`${API_URL}/doctors/${id}`, { credentials: "include", signal }),
+        await authFetch(`${API_URL}/doctors/${id}`, {signal }),
       ),
     enabled: Boolean(id),
   });
@@ -93,9 +93,8 @@ export function useUpdateDoctorApproval() {
       is_approved: boolean;
     }) =>
       parseApiResponse<AdminDoctor>(
-        await fetch(`${API_URL}/admin/doctors/${id}/approval`, {
+        await authFetch(`${API_URL}/admin/doctors/${id}/approval`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify({ is_approved }),
         }),
@@ -125,9 +124,8 @@ export function useCreateDoctor() {
   return useMutation({
     mutationFn: async (payload: CreateDoctorPayload) =>
       parseApiResponse<{ id: string }>(
-        await fetch(`${API_URL}/doctors`, {
+        await authFetch(`${API_URL}/doctors`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -156,9 +154,8 @@ export function useUpdateAdminDoctor() {
       payload: UpdateDoctorPayload;
     }) =>
       parseApiResponse<AdminDoctor>(
-        await fetch(`${API_URL}/admin/doctors/${id}`, {
+        await authFetch(`${API_URL}/admin/doctors/${id}`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -175,9 +172,8 @@ export function useDeleteAdminDoctor() {
   return useMutation({
     mutationFn: async (id: string) =>
       parseApiResponse<void>(
-        await fetch(`${API_URL}/doctors/${id}`, {
+        await authFetch(`${API_URL}/doctors/${id}`, {
           method: "DELETE",
-          credentials: "include",
         }),
       ),
     onSuccess: () => invalidateAdmin(queryClient),
@@ -198,9 +194,8 @@ export interface AdminGenerateSlotsPayload {
       payload: AdminGenerateSlotsPayload;
     }) =>
       parseApiResponse<{ created: number; doctor_id: string }>(
-        await fetch(`${API_URL}/doctors/${doctorId}/slots/generate`, {
+        await authFetch(`${API_URL}/doctors/${doctorId}/slots/generate`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -214,8 +209,7 @@ export function useAdminDoctorSlots(id?: string, date?: string) {
     queryKey: [...ADMIN_KEY, "doctor-slots", id ?? "", date ?? ""],
     queryFn: async ({ signal }) =>
       parseApiResponse<DoctorSlot[]>(
-        await fetch(`${API_URL}/doctors/${id}/slots?date=${date}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/doctors/${id}/slots?date=${date}`, {
           signal,
         }),
       ),
@@ -242,8 +236,7 @@ export function useAdminAppointments(params: AdminAppointmentParams = {}) {
     queryKey: [...ADMIN_KEY, "appointments", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<Appointment>(
-        await fetch(`${API_URL}/admin/appointments${toQuery(params)}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/admin/appointments${toQuery(params)}`, {
           signal,
         }),
       ),
@@ -256,9 +249,8 @@ export function useDeleteAdminAppointment() {
   return useMutation({
     mutationFn: async (id: string) =>
       parseApiResponse<void>(
-        await fetch(`${API_URL}/admin/appointments/${id}`, {
+        await authFetch(`${API_URL}/admin/appointments/${id}`, {
           method: "DELETE",
-          credentials: "include",
         }),
       ),
     onSuccess: () => invalidateAdmin(queryClient),
@@ -284,8 +276,7 @@ export function useAdminPayments(params: AdminPaymentParams = {}) {
     queryKey: [...ADMIN_KEY, "payments", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<AdminPayment>(
-        await fetch(`${API_URL}/admin/payments${toQuery(params)}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/admin/payments${toQuery(params)}`, {
           signal,
         }),
       ),
@@ -308,8 +299,7 @@ export function useAdminPatients(params: AdminListParams = {}) {
     queryKey: [...ADMIN_KEY, "patients", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<AdminPatient>(
-        await fetch(`${API_URL}/admin/patients${toQuery(params)}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/admin/patients${toQuery(params)}`, {
           signal,
         }),
       ),
@@ -327,8 +317,7 @@ export function useAdminUsers(params: AdminUserParams = {}) {
     queryKey: [...ADMIN_KEY, "users", params],
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<AdminUser>(
-        await fetch(`${API_URL}/admin/users${toQuery(params)}`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/admin/users${toQuery(params)}`, {
           signal,
         }),
       ),
@@ -365,9 +354,8 @@ export function useUpdateAdminUser() {
       payload: UpdateUserPayload;
     }) =>
       parseApiResponse<AdminUser>(
-        await fetch(`${API_URL}/admin/users/${id}`, {
+        await authFetch(`${API_URL}/admin/users/${id}`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -385,8 +373,7 @@ export function useAdminSpecializations() {
     queryKey: ["specializations"],
     queryFn: async ({ signal }) =>
       parseApiResponse<Specialization[]>(
-        await fetch(`${API_URL}/specializations`, {
-          credentials: "include",
+        await authFetch(`${API_URL}/specializations`, {
           signal,
         }),
       ),
@@ -398,9 +385,8 @@ export function useCreateSpecialization() {
   return useMutation({
     mutationFn: async (payload: { name: string; description?: string }) =>
       parseApiResponse<Specialization>(
-        await fetch(`${API_URL}/specializations`, {
+        await authFetch(`${API_URL}/specializations`, {
           method: "POST",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -420,9 +406,8 @@ export function useUpdateSpecialization() {
       payload: { name?: string; description?: string };
     }) =>
       parseApiResponse<Specialization>(
-        await fetch(`${API_URL}/specializations/${id}`, {
+        await authFetch(`${API_URL}/specializations/${id}`, {
           method: "PATCH",
-          credentials: "include",
           headers: JSON_HEADERS,
           body: JSON.stringify(payload),
         }),
@@ -436,9 +421,8 @@ export function useDeleteSpecialization() {
   return useMutation({
     mutationFn: async (id: string) =>
       parseApiResponse<void>(
-        await fetch(`${API_URL}/specializations/${id}`, {
+        await authFetch(`${API_URL}/specializations/${id}`, {
           method: "DELETE",
-          credentials: "include",
         }),
       ),
     onSuccess: () => invalidateAdmin(queryClient),

@@ -14,6 +14,16 @@ export interface UserProfile {
   updated_at: string;
 }
 
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface AuthSession {
+  user: UserProfile;
+  tokens: AuthTokens;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message: string;
