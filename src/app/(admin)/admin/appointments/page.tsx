@@ -2,7 +2,20 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { CalendarX2 } from "lucide-react";
+import { CalendarX2, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import {
   AdminTBody,
   AdminTD,
@@ -23,9 +36,9 @@ import {
 } from "@/components/admin/data-table";
 import { IdentityCell } from "@/components/admin/identity-cell";
 import { AdminPageHeader } from "@/components/admin/page-header";
-import { AppointmentStatusPill } from "@/components/admin/status-pill";
-import { useAdminAppointments } from "@/hooks/use-admin";
-import type { AppointmentStatus } from "@/lib/api";
+import { AppointmentStatusPill, PaymentStatusPill } from "@/components/admin/status-pill";
+import { useAdminAppointments, useDeleteAdminAppointment } from "@/hooks/use-admin";
+import { ApiError, type AppointmentStatus } from "@/lib/api";
 import {
   formatDate,
   formatFee,
@@ -51,6 +64,8 @@ const SORT_OPTIONS = [
 function AdminAppointmentsContent() {
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get("q") ?? "";
+  const toast = useToast();
+  const deleteMutation = useDeleteAdminAppointment();
 
   const [status, setStatus] = useState("ALL");
   const [sort, setSort] = useState("date_desc");
@@ -172,18 +187,19 @@ function AdminAppointmentsContent() {
               <AdminTH className="hidden lg:table-cell">Booked</AdminTH>
               <AdminTH className="text-right">Fee</AdminTH>
               <AdminTH>Status</AdminTH>
+              <AdminTH className="text-right">Actions</AdminTH>
             </AdminTR>
           </AdminTHead>
           {appointmentsQuery.isPending ? (
-            <TableSkeleton columns={6} />
+            <TableSkeleton columns={7} />
           ) : appointmentsQuery.isError ? (
             <TableError
-              colSpan={6}
+              colSpan={7}
               onRetry={() => appointmentsQuery.refetch()}
             />
           ) : appointments.length === 0 ? (
             <TableEmpty
-              colSpan={6}
+              colSpan={7}
               icon={<CalendarX2 className="size-5" />}
               title="No appointments here"
               description="No booking matches this filter. Widen the date range or reset the filters."
@@ -223,6 +239,71 @@ function AdminAppointmentsContent() {
                   </AdminTD>
                   <AdminTD>
                     <AppointmentStatusPill status={appointment.status} />
+                    {appointment.payments?.[0] && (
+                      <div className="mt-1">
+                        <PaymentStatusPill
+                          status={appointment.payments[0].status}
+                        />
+                      </div>
+                    )}
+                  </AdminTD>
+                  <AdminTD>
+                    <div className="flex justify-end">
+                      {(appointment.payments?.length ?? 0) === 0 ? (
+                        <AlertDialog>
+                          <AlertDialogTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Delete appointment"
+                                title="Delete appointment"
+                                className="text-muted-foreground hover:text-destructive"
+                              />
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                Delete this appointment?
+                              </AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This permanently removes the booking and
+                                releases the slot. Appointments with payment
+                                records must be cancelled instead.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                variant="destructive"
+                                onClick={() =>
+                                  deleteMutation.mutate(appointment.id, {
+                                    onSuccess: () =>
+                                      toast.success("Appointment deleted"),
+                                    onError: (error) =>
+                                      toast.error(
+                                        "Could not delete the appointment",
+                                        error instanceof ApiError
+                                          ? error.message
+                                          : undefined,
+                                      ),
+                                  })
+                                }
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">
+                          Kept for payment history
+                        </span>
+                      )}
+                    </div>
                   </AdminTD>
                 </AdminTR>
               ))}

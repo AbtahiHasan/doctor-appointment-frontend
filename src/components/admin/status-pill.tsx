@@ -70,3 +70,15 @@ export function ActivePill({ active }: { active: boolean }) {
     </StatusPill>
   );
 }
+
+export function PaymentStatusPill({ status }: { status: string }) {
+  const map: Record<string, { tone: Tone; label: string }> = {
+    PENDING: { tone: "amber", label: "Pending" },
+    PAID: { tone: "emerald", label: "Paid" },
+    FAILED: { tone: "rose", label: "Failed" },
+    CANCELLED: { tone: "slate", label: "Cancelled" },
+    REFUNDED: { tone: "purple", label: "Refunded" },
+  };
+  const entry = map[status] ?? { tone: "slate" as Tone, label: status };
+  return <StatusPill tone={entry.tone}>{entry.label}</StatusPill>;
+}

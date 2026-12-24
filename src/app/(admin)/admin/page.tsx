@@ -8,6 +8,7 @@ import {
   Stethoscope,
   Tags,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { IdentityCell } from "@/components/admin/identity-cell";
@@ -24,7 +25,7 @@ import {
   useUpdateDoctorApproval,
 } from "@/hooks/use-admin";
 import { ApiError, type AdminStats } from "@/lib/api";
-import { formatDate, formatRelativeTime, formatTime } from "@/lib/format";
+import { formatDate, formatFee, formatRelativeTime, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function StatTile({
@@ -229,7 +230,7 @@ export default function AdminOverviewPage() {
         </p>
       ) : (
         stats && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <StatTile
               label="Total users"
               value={stats.users.total}
@@ -255,6 +256,13 @@ export default function AdminOverviewPage() {
               hint={`${stats.appointments.total} all-time`}
               icon={CalendarCheck}
               href="/admin/appointments"
+            />
+            <StatTile
+              label="Revenue collected"
+              value={formatFee(stats.payments.revenue)}
+              hint={`${stats.payments.PAID} paid of ${stats.payments.total} payments`}
+              icon={Wallet}
+              href="/admin/payments"
             />
             <StatTile
               label="Specializations"

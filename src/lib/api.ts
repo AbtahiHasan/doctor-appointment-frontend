@@ -275,6 +275,15 @@ export interface AdminStats {
     CANCELLED: number;
     COMPLETED: number;
   };
+  payments: {
+    total: number;
+    PENDING: number;
+    PAID: number;
+    FAILED: number;
+    CANCELLED: number;
+    REFUNDED: number;
+    revenue: number;
+  };
   specializations: number;
 }
 
@@ -352,6 +361,43 @@ export interface AdminPatient {
   _count: { appointments: number };
 }
 
+export interface AdminPayment {
+  id: string;
+  appointment_id: string;
+  patient_id: string;
+  transaction_id: string;
+  amount: string | number;
+  currency: string;
+  payment_method: string;
+  status: PaymentStatus;
+  session_key: string | null;
+  validation_id: string | null;
+  bank_transaction_id: string | null;
+  card_type: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+  appointment: {
+    id: string;
+    status: AppointmentStatus;
+    consultation_fee: string | number | null;
+    slot: {
+      id: string;
+      slot_date: string;
+      start_time: string;
+      end_time: string;
+      doctor_profile: {
+        id: string;
+        user: { id: string; name: string; email: string; avatar_url: string | null };
+        specialization: { id: string; name: string };
+      };
+    };
+    patient: {
+      user: { id: string; name: string; email: string; avatar_url: string | null };
+    };
+  };
+}
+
 const ROLE_HOME_PATHS: Record<string, string> = {
   PATIENT: "/dashboard",
   DOCTOR: "/doctor",
@@ -362,6 +408,7 @@ export function getRoleHomePath(role: string): string {
   return ROLE_HOME_PATHS[role] ?? "/";
 }
 
-export function googleSignInUrl(): string {
-  return `${API_URL}/auth/google`;
+export function googleSignInUrl(next?: string | null): string {
+  const url = `${API_URL}/auth/google`;
+  return next ? `${url}?next=${encodeURIComponent(next)}` : url;
 }

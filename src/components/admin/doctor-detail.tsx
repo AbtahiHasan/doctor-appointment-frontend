@@ -1,12 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { EditDoctorDialog } from "@/components/admin/edit-doctor-dialog";
 import { StatusPill } from "@/components/admin/status-pill";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -22,6 +34,7 @@ import {
   useAdminDoctorSlots,
   useAdminGenerateSlots,
   useAdminSpecializations,
+  useDeleteAdminDoctor,
   useUpdateDoctorApproval,
 } from "@/hooks/use-admin";
 import { ApiError } from "@/lib/api";
@@ -50,10 +63,12 @@ const SLOT_STATUS_TONES: Record<
 };
 
 export function AdminDoctorDetail({ id }: { id: string }) {
+  const router = useRouter();
   const doctorQuery = useAdminDoctor(id);
   const specializationsQuery = useAdminSpecializations();
   const approveMutation = useUpdateDoctorApproval();
   const generateMutation = useAdminGenerateSlots();
+  const deleteMutation = useDeleteAdminDoctor();
   const toast = useToast();
 
   const [viewDate, setViewDate] = useState(todayISO());
@@ -159,6 +174,61 @@ export function AdminDoctorDetail({ id }: { id: string }) {
             >
               {doctor.is_approved ? "Revoke approval" : "Approve doctor"}
             </Button>
+            <AlertDialog>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${doctor.user.name}`}
+                    title="Delete doctor"
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  />
+                }
+              >
+                <Trash2 className="size-4" />
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    Delete {doctor.user.name}?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes the doctor profile and their generated slots,
+                    then returns the account to a patient. Doctors with
+                    appointment history cannot be deleted; revoke approval
+                    instead to hide them from the public directory.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={() =>
+                      deleteMutation.mutate(doctor.id, {
+                        onSuccess: () => {
+                          toast.success(
+                            "Doctor deleted",
+                            doctor.user.name,
+                          );
+                          router.push("/admin/doctors");
+                          router.refresh();
+                        },
+                        onError: (error) =>
+                          toast.error(
+                            "Could not delete the doctor",
+                            error instanceof ApiError
+                              ? error.message
+                              : undefined,
+                          ),
+                      })
+                    }
+                  >
+                    Delete doctor
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </div>

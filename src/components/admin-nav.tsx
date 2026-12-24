@@ -7,6 +7,7 @@ import {
   Tags,
   UserCog,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ export const ADMIN_SECTIONS: NavSection[] = [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
       { href: "/admin/appointments", label: "Appointments", icon: CalendarCheck },
+      { href: "/admin/payments", label: "Payments", icon: Wallet },
       { href: "/admin/patients", label: "Patients", icon: Users },
       { href: "/admin/users", label: "Users", icon: UserCog },
       { href: "/admin/specializations", label: "Specializations", icon: Tags },
@@ -34,6 +36,7 @@ const ADMIN_PAGE_TITLES: Record<string, string> = {
   "/admin": "Overview",
   "/admin/doctors": "Doctors",
   "/admin/appointments": "Appointments",
+  "/admin/payments": "Payments",
   "/admin/patients": "Patients",
   "/admin/users": "Users",
   "/admin/specializations": "Specializations",

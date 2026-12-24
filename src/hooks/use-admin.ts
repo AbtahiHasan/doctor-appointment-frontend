@@ -7,6 +7,7 @@ import {
   parsePaginatedResponse,
   type AdminDoctor,
   type AdminPatient,
+  type AdminPayment,
   type AdminStats,
   type AdminUser,
   type Appointment,
@@ -169,12 +170,24 @@ export function useUpdateAdminDoctor() {
   });
 }
 
+export function useDeleteAdminDoctor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      parseApiResponse<void>(
+        await fetch(`${API_URL}/doctors/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        }),
+      ),
+    onSuccess: () => invalidateAdmin(queryClient),
+  });
+}
+
 export interface AdminGenerateSlotsPayload {
   start_date: string;
   end_date: string;
-}
-
-export function useAdminGenerateSlots() {
+}export function useAdminGenerateSlots() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({
@@ -230,6 +243,48 @@ export function useAdminAppointments(params: AdminAppointmentParams = {}) {
     queryFn: async ({ signal }) =>
       parsePaginatedResponse<Appointment>(
         await fetch(`${API_URL}/admin/appointments${toQuery(params)}`, {
+          credentials: "include",
+          signal,
+        }),
+      ),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useDeleteAdminAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      parseApiResponse<void>(
+        await fetch(`${API_URL}/admin/appointments/${id}`, {
+          method: "DELETE",
+          credentials: "include",
+        }),
+      ),
+    onSuccess: () => invalidateAdmin(queryClient),
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Payments                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface AdminPaymentParams {
+  status?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+export function useAdminPayments(params: AdminPaymentParams = {}) {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, "payments", params],
+    queryFn: async ({ signal }) =>
+      parsePaginatedResponse<AdminPayment>(
+        await fetch(`${API_URL}/admin/payments${toQuery(params)}`, {
           credentials: "include",
           signal,
         }),
