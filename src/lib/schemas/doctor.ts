@@ -7,14 +7,14 @@ const timeString = z
 export const availabilitySchema = z
   .object({
     day_of_week: z.coerce
-      .number()
+      .number({ error: "Select a day" })
       .int()
       .min(0, "Select a day")
-      .max(6),
+      .max(6, "Select a day"),
     start_time: timeString,
     end_time: timeString,
     slot_duration_minutes: z.coerce
-      .number()
+      .number({ error: "Enter a slot duration" })
       .int()
       .positive("Must be positive")
       .max(240, "Must be 240 minutes or less"),
@@ -42,9 +42,17 @@ export type GenerateSlotsInput = z.infer<typeof generateSlotsSchema>;
 export const doctorProfileSchema = z.object({
   specialization_id: z.string().uuid("Select a specialization"),
   qualification: z.string().trim().max(255).optional(),
-  experience_years: z.coerce.number().int().min(0).max(80).optional(),
+  experience_years: z.coerce
+    .number({ error: "Enter a whole number" })
+    .int()
+    .min(0)
+    .max(80)
+    .optional(),
   bio: z.string().trim().max(5000).optional(),
-  consultation_fee: z.coerce.number().positive().optional(),
+  consultation_fee: z.coerce
+    .number({ error: "Enter a valid amount" })
+    .positive()
+    .optional(),
 });
 
 export type DoctorProfileInput = z.infer<typeof doctorProfileSchema>;

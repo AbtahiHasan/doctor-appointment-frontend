@@ -171,7 +171,7 @@ export default function DoctorProfilePage() {
                       type="number"
                       min={0}
                       {...register("experience_years", {
-                        valueAsNumber: true,
+                        setValueAs: (v) => (v === "" ? undefined : Number(v)),
                       })}
                     />
                     <FieldError message={errors.experience_years?.message} />
@@ -188,7 +188,7 @@ export default function DoctorProfilePage() {
                     min={1}
                     step="0.01"
                     {...register("consultation_fee", {
-                      valueAsNumber: true,
+                      setValueAs: (v) => (v === "" ? undefined : Number(v)),
                     })}
                   />
                   <FieldError message={errors.consultation_fee?.message} />

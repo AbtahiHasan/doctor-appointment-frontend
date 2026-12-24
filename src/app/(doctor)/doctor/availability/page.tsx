@@ -134,7 +134,9 @@ export default function DoctorAvailabilityPage() {
                 type="number"
                 min={5}
                 step={5}
-                {...register("slot_duration_minutes", { valueAsNumber: true })}
+                {...register("slot_duration_minutes", {
+                  setValueAs: (v) => (v === "" ? undefined : Number(v)),
+                })}
               />
               <FieldError message={errors.slot_duration_minutes?.message} />
             </div>
