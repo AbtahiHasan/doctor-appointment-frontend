@@ -1,11 +1,15 @@
 "use client";
 
 import {
+  Bell,
   CalendarCheck,
   CalendarPlus,
+  CalendarRange,
+  Clock,
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   Stethoscope,
   User,
   type LucideIcon,
@@ -25,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/use-auth";
+import { useUnreadNotificationCount } from "@/hooks/use-patient";
 import {
   Sheet,
   SheetContent,
@@ -60,16 +65,27 @@ export function UserAvatar({ user }: { user: SidebarUser }) {
   );
 }
 
-const SECTIONS: { label: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
+export interface NavSection {
+  label: string;
+  items: { href: string; label: string; icon: LucideIcon }[];
+}
+
+export const PATIENT_SECTIONS: NavSection[] = [
   {
     label: "Menu",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { href: "/dashboard/find-doctor", label: "Find a doctor", icon: Search },
       { href: "/dashboard/book", label: "Book appointment", icon: CalendarPlus },
       {
         href: "/dashboard/appointments",
         label: "My appointments",
         icon: CalendarCheck,
+      },
+      {
+        href: "/dashboard/notifications",
+        label: "Notifications",
+        icon: Bell,
       },
     ],
   },
@@ -77,10 +93,28 @@ const SECTIONS: { label: string; items: { href: string; label: string; icon: Luc
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Overview",
+  "/dashboard/find-doctor": "Find a doctor",
   "/dashboard/book": "Book appointment",
+  "/dashboard/book/success": "Booking confirmed",
   "/dashboard/appointments": "My appointments",
+  "/dashboard/notifications": "Notifications",
   "/dashboard/profile": "Profile",
 };
+
+function pageTitleFor(pathname: string, titles: Record<string, string>) {
+  if (titles[pathname]) return titles[pathname];
+  const match = Object.keys(titles)
+    .filter((key) => key !== "/dashboard" && pathname.startsWith(`${key}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return match ? titles[match] : "Dashboard";
+}
+
+function isActivePath(pathname: string, href: string) {
+  // Portal root routes must match exactly; otherwise "/doctor" would also
+  // highlight Overview on "/doctor/appointments" and similar sub-pages.
+  if (href === "/dashboard" || href === "/doctor") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function initials(name: string): string {
   return name
@@ -91,9 +125,13 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export function PatientSidebarContent({
+export function DashboardSidebarContent({
+  sections,
+  brandSubtitle = "Patient portal",
   onNavigate,
 }: {
+  sections: NavSection[];
+  brandSubtitle?: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -111,13 +149,13 @@ export function PatientSidebarContent({
         <span className="leading-tight">
           <span className="block font-semibold">Doctor Appointment</span>
           <span className="block text-xs text-muted-foreground">
-            Patient portal
+            {brandSubtitle}
           </span>
         </span>
       </Link>
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.label}>
             <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               {section.label}
@@ -125,7 +163,7 @@ export function PatientSidebarContent({
             <ul className="space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href;
+                const active = isActivePath(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -153,12 +191,42 @@ export function PatientSidebarContent({
   );
 }
 
-export function PatientTopbar({ user }: { user: SidebarUser }) {
+export function PatientSidebarContent({
+  onNavigate,
+}: {
+  onNavigate?: () => void;
+}) {
+  return (
+    <DashboardSidebarContent
+      sections={PATIENT_SECTIONS}
+      brandSubtitle="Patient portal"
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+export function DashboardTopbar({
+  user,
+  sections,
+  profileHref,
+  pageTitles,
+  brandSubtitle = "Patient portal",
+  notificationHref,
+}: {
+  user: SidebarUser;
+  sections: NavSection[];
+  profileHref: string;
+  pageTitles: Record<string, string>;
+  brandSubtitle?: string;
+  notificationHref?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const logout = useLogout();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const title = PAGE_TITLES[pathname] ?? "Dashboard";
+  const title = pageTitleFor(pathname, pageTitles);
+  const unread = useUnreadNotificationCount(Boolean(notificationHref));
+  const unreadCount = unread.data ?? 0;
 
   function handleLogout() {
     logout.mutate(undefined, {
@@ -183,7 +251,9 @@ export function PatientTopbar({ user }: { user: SidebarUser }) {
           </SheetTrigger>
           <SheetContent side="left" className="w-72 p-0">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
-            <PatientSidebarContent
+            <DashboardSidebarContent
+              sections={sections}
+              brandSubtitle={brandSubtitle}
               onNavigate={() => setDrawerOpen(false)}
             />
           </SheetContent>
@@ -191,7 +261,25 @@ export function PatientTopbar({ user }: { user: SidebarUser }) {
 
         <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>
 
-        <div className="ml-auto flex items-center">
+        <div className="ml-auto flex items-center gap-1">
+          {notificationHref && (
+            <Link
+              href={notificationHref}
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications, ${unreadCount} unread`
+                  : "Notifications"
+              }
+              className="relative inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <Bell className="size-[18px]" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </Link>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -215,7 +303,7 @@ export function PatientTopbar({ user }: { user: SidebarUser }) {
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
+                <DropdownMenuItem render={<Link href={profileHref} />}>
                   <User size={16} />
                   Profile
                 </DropdownMenuItem>
@@ -232,5 +320,126 @@ export function PatientTopbar({ user }: { user: SidebarUser }) {
         </div>
       </div>
     </header>
+  );
+}
+
+export function PatientTopbar({ user }: { user: SidebarUser }) {
+  return (
+    <DashboardTopbar
+      user={user}
+      sections={PATIENT_SECTIONS}
+      profileHref="/dashboard/profile"
+      pageTitles={PAGE_TITLES}
+      brandSubtitle="Patient portal"
+      notificationHref="/dashboard/notifications"
+    />
+  );
+}
+
+const BOTTOM_NAV_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/dashboard/find-doctor", label: "Find", icon: Search },
+  { href: "/dashboard/appointments", label: "Visits", icon: CalendarCheck },
+  { href: "/dashboard/profile", label: "Profile", icon: User },
+];
+
+export function PatientBottomNav() {
+  const pathname = usePathname();
+  const unread = useUnreadNotificationCount();
+  const unreadCount = unread.data ?? 0;
+
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <ul className="mx-auto flex max-w-md items-stretch">
+        {BOTTOM_NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isActivePath(pathname, item.href);
+          return (
+            <li key={item.href} className="flex-1">
+              <Link
+                href={item.href}
+                className={cn(
+                  "relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <Icon className="size-5" />
+                {item.label}
+                {active && (
+                  <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />
+                )}
+              </Link>
+            </li>
+          );
+        })}
+        <li className="flex-1">
+          <Link
+            href="/dashboard/notifications"
+            className={cn(
+              "relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors",
+              isActivePath(pathname, "/dashboard/notifications")
+                ? "text-primary"
+                : "text-muted-foreground",
+            )}
+          >
+            <span className="relative">
+              <Bell className="size-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] leading-4 font-semibold text-primary-foreground">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </span>
+            Alerts
+          </Link>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+export const DOCTOR_SECTIONS: NavSection[] = [
+  {
+    label: "Menu",
+    items: [
+      { href: "/doctor", label: "Overview", icon: LayoutDashboard },
+      { href: "/doctor/appointments", label: "Appointments", icon: CalendarCheck },
+      { href: "/doctor/availability", label: "Availability", icon: Clock },
+      { href: "/doctor/slots", label: "Slots", icon: CalendarRange },
+    ],
+  },
+];
+
+const DOCTOR_PAGE_TITLES: Record<string, string> = {
+  "/doctor": "Overview",
+  "/doctor/appointments": "Appointments",
+  "/doctor/availability": "Availability",
+  "/doctor/slots": "Slots",
+  "/doctor/profile": "Profile",
+};
+
+export function DoctorSidebarContent({
+  onNavigate,
+}: {
+  onNavigate?: () => void;
+}) {
+  return (
+    <DashboardSidebarContent
+      sections={DOCTOR_SECTIONS}
+      brandSubtitle="Doctor portal"
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+export function DoctorTopbar({ user }: { user: SidebarUser }) {
+  return (
+    <DashboardTopbar
+      user={user}
+      sections={DOCTOR_SECTIONS}
+      profileHref="/doctor/profile"
+      pageTitles={DOCTOR_PAGE_TITLES}
+      brandSubtitle="Doctor portal"
+    />
   );
 }

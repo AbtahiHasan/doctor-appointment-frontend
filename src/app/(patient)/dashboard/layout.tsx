@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import {
+  PatientBottomNav,
   PatientSidebarContent,
   PatientTopbar,
 } from "@/components/patient-nav";
@@ -35,10 +36,11 @@ export default async function PatientLayout({
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <PatientTopbar user={sidebarUser} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:pb-10">
           {children}
         </main>
       </div>
+      <PatientBottomNav />
     </div>
   );
 }
