@@ -109,10 +109,12 @@ function pageTitleFor(pathname: string, titles: Record<string, string>) {
   return match ? titles[match] : "Dashboard";
 }
 
+const PORTAL_ROOTS = ["/dashboard", "/doctor", "/admin"];
+
 function isActivePath(pathname: string, href: string) {
   // Portal root routes must match exactly; otherwise "/doctor" would also
   // highlight Overview on "/doctor/appointments" and similar sub-pages.
-  if (href === "/dashboard" || href === "/doctor") return pathname === href;
+  if (PORTAL_ROOTS.includes(href)) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -128,10 +130,12 @@ function initials(name: string): string {
 export function DashboardSidebarContent({
   sections,
   brandSubtitle = "Patient portal",
+  homeHref = "/dashboard",
   onNavigate,
 }: {
   sections: NavSection[];
   brandSubtitle?: string;
+  homeHref?: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -139,7 +143,7 @@ export function DashboardSidebarContent({
   return (
     <div className="flex h-full flex-col">
       <Link
-        href="/dashboard"
+        href={homeHref}
         onClick={onNavigate}
         className="flex h-16 items-center gap-2.5 border-b border-border px-5"
       >
@@ -211,6 +215,7 @@ export function DashboardTopbar({
   profileHref,
   pageTitles,
   brandSubtitle = "Patient portal",
+  homeHref = "/dashboard",
   notificationHref,
 }: {
   user: SidebarUser;
@@ -218,6 +223,7 @@ export function DashboardTopbar({
   profileHref: string;
   pageTitles: Record<string, string>;
   brandSubtitle?: string;
+  homeHref?: string;
   notificationHref?: string;
 }) {
   const pathname = usePathname();
@@ -254,6 +260,7 @@ export function DashboardTopbar({
             <DashboardSidebarContent
               sections={sections}
               brandSubtitle={brandSubtitle}
+              homeHref={homeHref}
               onNavigate={() => setDrawerOpen(false)}
             />
           </SheetContent>
@@ -427,6 +434,7 @@ export function DoctorSidebarContent({
     <DashboardSidebarContent
       sections={DOCTOR_SECTIONS}
       brandSubtitle="Doctor portal"
+      homeHref="/doctor"
       onNavigate={onNavigate}
     />
   );
@@ -440,6 +448,7 @@ export function DoctorTopbar({ user }: { user: SidebarUser }) {
       profileHref="/doctor/profile"
       pageTitles={DOCTOR_PAGE_TITLES}
       brandSubtitle="Doctor portal"
+      homeHref="/doctor"
     />
   );
 }

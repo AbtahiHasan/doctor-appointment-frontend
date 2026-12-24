@@ -249,10 +249,113 @@ export interface AppNotification {
   created_at: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Admin types                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface AdminStats {
+  users: {
+    total: number;
+    active: number;
+    patients: number;
+    doctors: number;
+    admins: number;
+  };
+  doctors: {
+    total: number;
+    approved: number;
+    pending: number;
+  };
+  appointments: {
+    total: number;
+    today: number;
+    PENDING: number;
+    CONFIRMED: number;
+    REJECTED: number;
+    CANCELLED: number;
+    COMPLETED: number;
+  };
+  specializations: number;
+}
+
+export interface AdminDoctor {
+  id: string;
+  user_id: string;
+  specialization_id: string;
+  medical_license_number: string;
+  qualification: string | null;
+  experience_years: number | null;
+  bio: string | null;
+  consultation_fee: string | number | null;
+  is_approved: boolean;
+  created_at: string;
+  updated_at: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string | null;
+    avatar_url: string | null;
+    role?: string;
+    is_active?: boolean;
+    created_at?: string;
+  };
+  specialization: Specialization;
+  availability?: DoctorAvailability[];
+  _count?: { slots: number; availability: number };
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  avatar_url: string | null;
+  role: string;
+  is_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  patient_profile: {
+    id: string;
+    date_of_birth: string | null;
+    address: string | null;
+  } | null;
+  doctor_profile: {
+    id: string;
+    is_approved: boolean;
+    specialization_id: string;
+    medical_license_number: string;
+    qualification: string | null;
+    experience_years: number | null;
+    bio: string | null;
+    consultation_fee: string | number | null;
+    specialization: { name: string };
+  } | null;
+}
+
+export interface AdminPatient {
+  id: string;
+  user_id: string;
+  date_of_birth: string | null;
+  address: string | null;
+  created_at: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    avatar_url: string | null;
+    is_active: boolean;
+    created_at: string;
+  };
+  _count: { appointments: number };
+}
+
 const ROLE_HOME_PATHS: Record<string, string> = {
   PATIENT: "/dashboard",
   DOCTOR: "/doctor",
-  ADMIN: "/",
+  ADMIN: "/admin",
 };
 
 export function getRoleHomePath(role: string): string {
