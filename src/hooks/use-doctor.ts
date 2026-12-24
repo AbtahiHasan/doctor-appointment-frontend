@@ -146,7 +146,7 @@ export function useDoctorAppointments(params: DoctorAppointmentsParams = {}) {
 }
 
 function useAppointmentAction(
-  action: "confirm" | "reject" | "complete",
+  action: "confirm" | "reject" | "complete" | "cancel",
   body?: (reason: string) => unknown,
 ) {
   const queryClient = useQueryClient();
@@ -179,5 +179,11 @@ export function useCompleteAppointment() {
 export function useRejectAppointment() {
   return useAppointmentAction("reject", (reason) => ({
     rejection_reason: reason,
+  }));
+}
+
+export function useDoctorCancelAppointment() {
+  return useAppointmentAction("cancel", (reason) => ({
+    cancellation_reason: reason || undefined,
   }));
 }

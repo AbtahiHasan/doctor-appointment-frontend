@@ -20,12 +20,15 @@ import {
   useCompleteAppointment,
   useConfirmAppointment,
   useDoctorAppointments,
+  useDoctorCancelAppointment,
   useRejectAppointment,
 } from "@/hooks/use-doctor";
 import { ApiError, type AppointmentStatus } from "@/lib/api";
 import { formatDate, formatFee, formatTime } from "@/lib/format";
 import {
+  cancelAppointmentSchema,
   rejectAppointmentSchema,
+  type CancelAppointmentInput,
   type RejectAppointmentInput,
 } from "@/lib/schemas/doctor";
 
@@ -101,9 +104,73 @@ function RejectForm({
   );
 }
 
+function CancelForm({
+  appointmentId,
+  onDone,
+}: {
+  appointmentId: string;
+  onDone: () => void;
+}) {
+  const cancelMutation = useDoctorCancelAppointment();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CancelAppointmentInput>({
+    resolver: zodResolver(cancelAppointmentSchema),
+  });
+
+  const onSubmit = (data: CancelAppointmentInput) => {
+    cancelMutation.mutate(
+      { id: appointmentId, reason: data.cancellation_reason },
+      { onSuccess: onDone },
+    );
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="mt-3 space-y-2 border-t border-border pt-3"
+    >
+      <Textarea
+        placeholder="Reason for cancelling (optional) — the patient is refunded if they paid"
+        rows={2}
+        {...register("cancellation_reason")}
+      />
+      {errors.cancellation_reason && (
+        <p className="text-sm text-destructive">
+          {errors.cancellation_reason.message}
+        </p>
+      )}
+      {cancelMutation.isError && (
+        <p className="text-sm text-destructive">
+          {cancelMutation.error instanceof ApiError
+            ? cancelMutation.error.message
+            : "Could not cancel this appointment."}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          variant="destructive"
+          size="sm"
+          disabled={cancelMutation.isPending}
+        >
+          {cancelMutation.isPending ? "Cancelling…" : "Cancel appointment"}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          Back
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export default function DoctorAppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("date_asc");
@@ -139,7 +206,7 @@ export default function DoctorAppointmentsPage() {
             Appointments
           </h1>
           <p className="text-sm text-muted-foreground">
-            Confirm, reject, or complete incoming bookings.
+            Confirm, reject, complete, or cancel incoming bookings.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -253,20 +320,29 @@ export default function DoctorAppointmentsPage() {
                         Cancelled: {a.cancellation_reason}
                       </p>
                     )}
+                    {a.status === "PENDING" && (
+                      <p className="text-sm text-muted-foreground">
+                        {a.payments?.some((p) => p.status === "PAID")
+                          ? "Payment received — confirm or reject this booking."
+                          : "Awaiting payment from the patient."}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <AppointmentStatusBadge status={a.status} />
                     {a.status === "PENDING" && (
                       <>
-                        <Button
-                          size="sm"
-                          disabled={confirmMutation.isPending}
-                          onClick={() =>
-                            confirmMutation.mutate({ id: a.id })
-                          }
-                        >
-                          Confirm
-                        </Button>
+                        {a.payments?.some((p) => p.status === "PAID") && (
+                          <Button
+                            size="sm"
+                            disabled={confirmMutation.isPending}
+                            onClick={() =>
+                              confirmMutation.mutate({ id: a.id })
+                            }
+                          >
+                            Confirm
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
@@ -279,13 +355,25 @@ export default function DoctorAppointmentsPage() {
                       </>
                     )}
                     {a.status === "CONFIRMED" && (
-                      <Button
-                        size="sm"
-                        disabled={completeMutation.isPending}
-                        onClick={() => completeMutation.mutate({ id: a.id })}
-                      >
-                        Mark completed
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          disabled={completeMutation.isPending}
+                          onClick={() => completeMutation.mutate({ id: a.id })}
+                        >
+                          Mark completed
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() =>
+                            setCancellingId(cancellingId === a.id ? null : a.id)
+                          }
+                        >
+                          Cancel
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -293,6 +381,12 @@ export default function DoctorAppointmentsPage() {
                   <RejectForm
                     appointmentId={a.id}
                     onDone={() => setRejectingId(null)}
+                  />
+                )}
+                {cancellingId === a.id && (
+                  <CancelForm
+                    appointmentId={a.id}
+                    onDone={() => setCancellingId(null)}
                   />
                 )}
               </CardContent>

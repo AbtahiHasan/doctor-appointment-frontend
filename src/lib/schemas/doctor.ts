@@ -55,3 +55,9 @@ export const rejectAppointmentSchema = z.object({
 });
 
 export type RejectAppointmentInput = z.infer<typeof rejectAppointmentSchema>;
+
+export const cancelAppointmentSchema = z.object({
+  cancellation_reason: z.string().trim().max(1000).optional(),
+});
+
+export type CancelAppointmentInput = z.infer<typeof cancelAppointmentSchema>;

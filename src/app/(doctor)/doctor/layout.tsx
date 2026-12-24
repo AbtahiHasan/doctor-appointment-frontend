@@ -4,7 +4,7 @@ import {
   DoctorSidebarContent,
   DoctorTopbar,
 } from "@/components/patient-nav";
-import { getMeServer } from "@/lib/server-auth";
+import { getCurrentPath, getMeServer, loginHref } from "@/lib/server-auth";
 
 // Auth-gated area: depends on request cookies, so render per-request.
 export const instant = false;
@@ -16,7 +16,7 @@ export default async function DoctorLayout({
 }) {
   const user = await getMeServer();
   if (!user) {
-    redirect("/login");
+    redirect(loginHref(await getCurrentPath()));
   }
   if (user.role !== "DOCTOR") {
     redirect("/");
