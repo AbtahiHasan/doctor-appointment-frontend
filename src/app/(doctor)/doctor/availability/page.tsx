@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -198,11 +199,14 @@ export default function DoctorAvailabilityPage() {
                           </span>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
+                            aria-label="Delete availability window"
+                            title="Delete window"
                             disabled={deleteMutation.isPending}
                             onClick={() => handleDelete(slotWindow.id)}
+                            className="text-muted-foreground hover:text-destructive"
                           >
-                            Delete
+                            <Trash2 className="size-3.5" />
                           </Button>
                         </li>
                       ))}

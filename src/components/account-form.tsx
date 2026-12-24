@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -149,9 +150,12 @@ export function AccountForm({ user }: { user: AccountUser }) {
                   <Button
                     type="button"
                     variant="ghost"
+                    size="icon"
+                    aria-label="Remove photo"
+                    title="Remove photo"
                     onClick={() => setAvatarUrl(null)}
                   >
-                    Remove
+                    <Trash2 className="size-4 text-muted-foreground" />
                   </Button>
                 )}
               </div>
