@@ -163,6 +163,17 @@ export type AppointmentStatus =
   | "CANCELLED"
   | "COMPLETED";
 
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "REFUNDED";
+
+export interface PaymentSummary {
+  id: string;
+  status: PaymentStatus;
+  amount: string | number;
+  currency: string;
+  transaction_id: string;
+  paid_at: string | null;
+}
+
 export interface Appointment {
   id: string;
   patient_id: string;
@@ -184,6 +195,7 @@ export interface Appointment {
   patient?: {
     user: DoctorUserSummary;
   } | null;
+  payments?: PaymentSummary[];
 }
 
 /* ------------------------------------------------------------------ */

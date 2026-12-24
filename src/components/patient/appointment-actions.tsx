@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Loader2, XCircle } from "lucide-react";
+import { CalendarClock, CreditCard, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { useCancelAppointment } from "@/hooks/use-patient";
+import { useInitiatePayment } from "@/hooks/use-payments";
 import { ApiError, type Appointment } from "@/lib/api";
 import { formatDateLong, formatTimeLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,9 @@ export function AppointmentActions({
   const router = useRouter();
   const toast = useToast();
   const cancelMutation = useCancelAppointment();
+  const payMutation = useInitiatePayment();
+  const isPaid = appointment.payments?.[0]?.status === "PAID";
+  const showPayNow = appointment.status === "PENDING" && !isPaid && Number(appointment.consultation_fee ?? 0) > 0;
   const [mode, setMode] = useState<"cancel" | "reschedule" | null>(null);
   const [reason, setReason] = useState("");
 
@@ -75,6 +79,17 @@ export function AppointmentActions({
   return (
     <>
       <div className={cn("flex flex-wrap items-center gap-2", className)}>
+        {showPayNow && (
+          <Button
+            size={compact ? "sm" : "default"}
+            className="h-8"
+            disabled={payMutation.isPending}
+            onClick={() => payMutation.mutate(appointment.id)}
+          >
+            {payMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CreditCard className="size-3.5" />}
+            Pay now
+          </Button>
+        )}
         <Button
           variant="outline"
           size={compact ? "sm" : "default"}

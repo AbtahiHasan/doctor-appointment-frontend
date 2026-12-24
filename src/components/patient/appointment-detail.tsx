@@ -11,7 +11,7 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
-import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
+import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentActions } from "@/components/patient/appointment-actions";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -134,7 +134,7 @@ export function AppointmentDetail({ id }: { id: string }) {
             {formatTimeLabel(appointment.slot.end_time)}
           </Row>
           <Row icon={CreditCard} label="Consultation fee">
-            {formatFee(appointment.consultation_fee)} · pay at clinic
+            {formatFee(appointment.consultation_fee)} via SSLCommerz
           </Row>
           <Row icon={UserRound} label="Patient">
             {appointment.patient?.user.name ?? "You"}
@@ -144,6 +144,14 @@ export function AppointmentDetail({ id }: { id: string }) {
               {appointment.id.toUpperCase()}
             </span>
           </Row>
+          {appointment.payments?.[0] && (
+            <Row icon={CreditCard} label="Payment">
+              <span className="inline-flex items-center gap-2">
+                <PaymentStatusBadge status={appointment.payments[0].status} />
+                {formatFee(appointment.payments[0].amount)}
+              </span>
+            </Row>
+          )}
           <Row icon={Stethoscope} label="Status">
             {appointment.status.charAt(0) +
               appointment.status.slice(1).toLowerCase()}
@@ -180,7 +188,9 @@ export function AppointmentDetail({ id }: { id: string }) {
             appointment.status === "CONFIRMED") && (
             <p className="rounded-xl bg-blue-50 px-3.5 py-3 text-xs text-blue-800">
               {appointment.status === "PENDING"
-                ? "This request is waiting for the doctor to confirm. You will get a notification when it changes."
+                ? appointment.payments?.[0]?.status === "PAID"
+                  ? "Payment received and this appointment is confirmed."
+                  : "Complete payment to confirm this appointment. You can retry payment any time before it is confirmed."
                 : "This visit is confirmed. Please arrive a few minutes before your slot."}
             </p>
           )}

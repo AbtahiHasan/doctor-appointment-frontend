@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -35,6 +35,7 @@ import {
   useDoctorSlots,
   usePatientProfile,
 } from "@/hooks/use-patient";
+import { useInitiatePayment } from "@/hooks/use-payments";
 import {
   usePublicDoctor,
   usePublicDoctors,
@@ -82,6 +83,25 @@ export function BookingWizard() {
   const [reason, setReason] = useState("");
 
   const createMutation = useCreateAppointment();
+  const payMutation = useInitiatePayment();
+  const [createdAppointmentId, setCreatedAppointmentId] = useState<string | null>(null);
+  const lastDoctorParam = useRef<string | null>(null);
+
+  // The wizard stays mounted when navigating to this same route with a new
+  // ?doctor= value (e.g. "Book" from Find a doctor), so useState initializers
+  // only see the first param. Sync state whenever the param actually changes.
+  useEffect(() => {
+    if (lastDoctorParam.current === initialDoctor) return;
+    lastDoctorParam.current = initialDoctor;
+
+    setDoctorId(initialDoctor);
+    setDate(null);
+    setSlotId(null);
+    setCreatedAppointmentId(null);
+    setReason("");
+    setStep(initialDoctor ? 2 : 1);
+  }, [initialDoctor]);
+
   const profileQuery = usePatientProfile();
   const specializationsQuery = usePublicSpecializations();
   const doctorsQuery = usePublicDoctors({
@@ -141,6 +161,18 @@ export function BookingWizard() {
   }
 
   function submit() {
+    const startPayment = (appointmentId: string) => {
+      payMutation.mutate(appointmentId, {
+        onError: () => {
+          // Appointment exists; patient can retry payment from the success page / appointments list.
+          router.push(`/dashboard/book/success?id=${appointmentId}&payment=pending`);
+        },
+      });
+    };
+    if (createdAppointmentId) {
+      startPayment(createdAppointmentId);
+      return;
+    }
     if (!slotId) return;
     createMutation.mutate(
       {
@@ -149,18 +181,30 @@ export function BookingWizard() {
       },
       {
         onSuccess: (appointment) => {
-          router.push(`/dashboard/book/success?id=${appointment.id}`);
+          setCreatedAppointmentId(appointment.id);
+          if (!appointment.consultation_fee || Number(appointment.consultation_fee) <= 0) {
+            router.push(`/dashboard/book/success?id=${appointment.id}`);
+            return;
+          }
+          startPayment(appointment.id);
         },
       },
     );
   }
 
+  const paymentError =
+    payMutation.error instanceof ApiError
+      ? payMutation.error.message
+      : payMutation.isError
+        ? "Could not start payment. You can retry from the success page."
+        : null;
   const serverError =
-    createMutation.error instanceof ApiError
+    paymentError ??
+    (createMutation.error instanceof ApiError
       ? createMutation.error.message
       : createMutation.isError
         ? "Could not book the appointment. Please try again."
-        : null;
+        : null);
   const canContinue =
     step === 1 ? Boolean(doctorId) : step === 2 ? Boolean(slotId) : true;
 
@@ -576,8 +620,10 @@ export function BookingWizard() {
               )}
               <p className="flex items-start gap-1.5 rounded-xl bg-blue-50 px-3 py-2.5 text-xs text-blue-800">
                 <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
-                Your request starts as pending. The doctor confirms the slot and
-                you will see the update in your dashboard.
+                You will be taken to SSLCommerz to pay securely. Your
+                appointment is confirmed as soon as the payment succeeds.
+                Complete payment within 30 minutes to keep this slot — unpaid
+                bookings are cancelled automatically.
               </p>
             </div>
           </div>
@@ -603,7 +649,7 @@ export function BookingWizard() {
         <div className="flex items-center gap-3">
           {step === 4 && (
             <p className="hidden text-sm text-muted-foreground sm:block">
-              {formatFee(doctor?.consultation_fee ?? null)} · pay at clinic
+              {formatFee(doctor?.consultation_fee ?? null)} · secure payment via SSLCommerz
             </p>
           )}
           {step < 4 ? (
@@ -615,15 +661,22 @@ export function BookingWizard() {
               <ArrowRight className="size-4" />
             </Button>
           ) : (
-            <Button onClick={submit} disabled={createMutation.isPending}>
-              {createMutation.isPending ? (
+            <Button onClick={submit} disabled={createMutation.isPending || payMutation.isPending}>
+              {payMutation.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Redirecting to payment…
+                </>
+              ) : createMutation.isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
                   Booking…
                 </>
               ) : (
                 <>
-                  Confirm booking
+                  {doctor?.consultation_fee && Number(doctor.consultation_fee) > 0
+                    ? `Pay ${formatFee(doctor.consultation_fee)} & confirm`
+                    : "Confirm booking"}
                   <CheckCircle2 className="size-4" />
                 </>
               )}

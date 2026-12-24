@@ -9,7 +9,7 @@ import {
   Search,
   Stethoscope,
 } from "lucide-react";
-import { AppointmentStatusBadge } from "@/components/appointment-status-badge";
+import { AppointmentStatusBadge, PaymentStatusBadge } from "@/components/appointment-status-badge";
 import { AppointmentActions } from "@/components/patient/appointment-actions";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -68,6 +68,9 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
               {doctor.user.name}
             </Link>
             <AppointmentStatusBadge status={appointment.status} />
+            {appointment.payments?.[0] && (
+              <PaymentStatusBadge status={appointment.payments[0].status} />
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             {doctor.specialization.name} ·{" "}

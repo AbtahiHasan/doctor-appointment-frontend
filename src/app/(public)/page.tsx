@@ -100,7 +100,7 @@ const FAQS = [
   {
     question: "Do I need to pay online?",
     answer:
-      "No. Booking is free and payment is handled at the clinic for now. Your appointment record keeps the consultation fee for reference.",
+      "Pay securely online via SSLCommerz when you book. Once payment succeeds your appointment is confirmed automatically.",
   },
 ];
 

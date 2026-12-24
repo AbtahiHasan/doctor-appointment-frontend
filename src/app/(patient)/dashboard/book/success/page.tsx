@@ -17,6 +17,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppointment } from "@/hooks/use-patient";
+import { ApiError } from "@/lib/api";
+import { useInitiatePayment } from "@/hooks/use-payments";
+import { Button } from "@/components/ui/button";
 import {
   formatDateLong,
   formatFee,
@@ -27,22 +30,88 @@ import { cn } from "@/lib/utils";
 function SuccessContent() {
   const params = useSearchParams();
   const id = params.get("id") ?? undefined;
+  const paymentOutcome = params.get("payment");
   const query = useAppointment(id);
   const appointment = query.data;
+  const payMutation = useInitiatePayment();
+  const isPaid =
+    appointment?.payments?.[0]?.status === "PAID" || paymentOutcome === "paid";
+  const isCancelled = appointment?.status === "CANCELLED";
+  const needsPayment =
+    Boolean(id) &&
+    !isPaid &&
+    !isCancelled &&
+    appointment?.status === "PENDING" &&
+    Number(appointment?.consultation_fee ?? 0) > 0;
+  const doctorId = appointment?.slot?.doctor_profile?.id;
+  const paymentFailed =
+    paymentOutcome === "failed" || paymentOutcome === "cancelled";
 
   return (
     <div className="mx-auto max-w-xl space-y-6 py-4">
       <div className="text-center">
-        <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ring-8 ring-emerald-50">
+        <span
+          className={cn(
+            "mx-auto flex size-16 items-center justify-center rounded-full ring-8",
+            isCancelled
+              ? "bg-rose-100 text-rose-600 ring-rose-50"
+              : isPaid
+                ? "bg-emerald-100 text-emerald-600 ring-emerald-50"
+                : "bg-amber-100 text-amber-600 ring-amber-50",
+          )}
+        >
           <CheckCircle2 className="size-8" />
         </span>
         <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-          Appointment requested
+          {isCancelled
+            ? "Booking cancelled"
+            : isPaid
+              ? "Payment received — appointment confirmed"
+              : paymentFailed
+                ? "Payment did not go through"
+                : "Appointment requested"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Your request was sent to the doctor. You will see the confirmation in
-          your dashboard and notifications.
+          {isCancelled
+            ? "Payment was not completed in time, so this booking was cancelled and the slot was released."
+            : isPaid
+              ? "Your payment was successful and the doctor has received your confirmed booking."
+              : paymentFailed
+                ? "Your payment did not complete. The slot was released, so please book again to try another time."
+                : paymentOutcome === "pending"
+                  ? "Payment hasn't started yet. Complete it below to confirm your appointment."
+                  : "Complete payment to confirm this appointment, or retry any time from My appointments."}
         </p>
+        {isCancelled && doctorId && (
+          <div className="mt-4">
+            <Link
+              href={`/dashboard/book?doctor=${doctorId}`}
+              className={cn(buttonVariants(), "h-10")}
+            >
+              <CalendarDays className="size-4" />
+              Book again
+            </Link>
+          </div>
+        )}
+        {needsPayment && id && (
+          <div className="mt-4">
+            <Button
+              onClick={() => payMutation.mutate(id)}
+              disabled={payMutation.isPending}
+            >
+              {payMutation.isPending
+                ? "Redirecting…"
+                : `Pay ${formatFee(appointment?.consultation_fee)} now`}
+            </Button>
+            {payMutation.isError && (
+              <p className="mt-2 text-sm text-destructive">
+                {payMutation.error instanceof ApiError
+                  ? payMutation.error.message
+                  : "Could not start payment. Please try again."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {id && (query.isPending ? (
@@ -107,9 +176,11 @@ function SuccessContent() {
             </dl>
             <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
               <Hourglass className="mt-0.5 size-3.5 shrink-0" />
-              {appointment.status === "PENDING"
-                ? "The doctor still needs to confirm this slot. Check the bell for updates."
-                : "This appointment is confirmed. Please arrive a few minutes early."}
+              {isCancelled
+                ? "This booking was cancelled and the slot was released. You can book another time."
+                : isPaid || appointment.status === "CONFIRMED"
+                  ? "This appointment is confirmed. Please arrive a few minutes early."
+                  : "Payment is still pending. Complete it within 30 minutes to keep this slot."}
             </div>
           </div>
         </div>
