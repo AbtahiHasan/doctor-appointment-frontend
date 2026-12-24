@@ -1,10 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
-import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { AccountForm } from "@/components/account-form";
 import { PasswordInput } from "@/components/password-input";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import {
   useChangePassword,
   usePatientProfile,
-  useUpdateAccount,
   useUpdatePatientProfile,
 } from "@/hooks/use-patient";
 import { ApiError, type PatientProfile } from "@/lib/api";
@@ -22,12 +22,8 @@ import {
 } from "@/lib/schemas/booking";
 import {
   changePasswordSchema,
-  updateAccountSchema,
   type ChangePasswordInput,
-  type UpdateAccountInput,
 } from "@/lib/schemas/profile";
-
-const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 function MutationMessages({
   isError,
@@ -61,186 +57,6 @@ function MutationMessages({
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return <p className="text-sm text-destructive">{message}</p>;
-}
-
-function AccountForm({ profile }: { profile: PatientProfile }) {
-  const updateMutation = useUpdateAccount();
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(
-    profile.user.avatar_url,
-  );
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<UpdateAccountInput>({
-    resolver: zodResolver(updateAccountSchema),
-    defaultValues: {
-      name: profile.user.name,
-      email: profile.user.email,
-      phone: profile.user.phone ?? "",
-      avatar_url: profile.user.avatar_url,
-    },
-  });
-
-  async function handleAvatarFile(file: File | undefined) {
-    if (!file) return;
-    setUploadError(null);
-
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-    if (!apiKey) {
-      setUploadError("Image upload is not configured yet.");
-      return;
-    }
-    if (!file.type.startsWith("image/")) {
-      setUploadError("Please choose an image file.");
-      return;
-    }
-    if (file.size > MAX_AVATAR_BYTES) {
-      setUploadError("Image must be 5 MB or smaller.");
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("image", file);
-      const res = await fetch(
-        `https://api.imgbb.com/1/upload?key=${apiKey}`,
-        { method: "POST", body: formData },
-      );
-      const body = (await res.json().catch(() => null)) as {
-        success?: boolean;
-        data?: { url?: string };
-        error?: { message?: string };
-      } | null;
-      if (!res.ok || !body?.success || !body.data?.url) {
-        throw new Error(body?.error?.message ?? "Upload failed");
-      }
-      setAvatarUrl(body.data.url);
-    } catch (err) {
-      setUploadError(
-        err instanceof Error ? err.message : "Image upload failed.",
-      );
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  const onSubmit = (data: UpdateAccountInput) => {
-    updateMutation.mutate({ ...data, avatar_url: avatarUrl });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Account</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-          className="space-y-4"
-        >
-          <MutationMessages
-            isError={updateMutation.isError}
-            error={updateMutation.error}
-            isSuccess={updateMutation.isSuccess}
-            successText="Account updated."
-            fallbackError="Could not update account."
-          />
-
-          <div className="flex items-center gap-4">
-            {avatarUrl ? (
-              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full">
-                <Image
-                  src={avatarUrl}
-                  alt="Profile avatar"
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
-              </span>
-            ) : (
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-medium text-primary-foreground">
-                {profile.user.name.charAt(0).toUpperCase()}
-              </span>
-            )}
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {uploading ? "Uploading…" : "Upload photo"}
-                </Button>
-                {avatarUrl && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setAvatarUrl(null)}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  void handleAvatarFile(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <p className="text-xs text-muted-foreground">
-                PNG or JPG, up to 5 MB. Saved when you click “Save changes”.
-              </p>
-              {uploadError && (
-                <p className="text-sm text-destructive">{uploadError}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" autoComplete="name" {...register("name")} />
-            <FieldError message={errors.name?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              {...register("email")}
-            />
-            <FieldError message={errors.email?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="phone">Phone</Label>
-            <Input
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              placeholder="01XXXXXXXXX"
-              {...register("phone")}
-            />
-            <FieldError message={errors.phone?.message} />
-          </div>
-          <Button type="submit" disabled={updateMutation.isPending || uploading}>
-            {updateMutation.isPending ? "Saving…" : "Save changes"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
-  );
 }
 
 function PatientDetailsForm({ profile }: { profile: PatientProfile }) {
@@ -378,10 +194,13 @@ export default function PatientProfilePage() {
   const profile = profileQuery.data;
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm font-medium text-primary">Your account</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+          Profile
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Update your account, patient details, and password.
         </p>
       </div>
@@ -393,10 +212,65 @@ export default function PatientProfilePage() {
           Could not load your profile. Please refresh the page.
         </p>
       ) : (
-        <div className="space-y-6">
-          <AccountForm profile={profile} />
-          <PatientDetailsForm profile={profile} />
-          <ChangePasswordForm />
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-start">
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/8">
+              <div className="flex items-center gap-4">
+                <Avatar
+                  name={profile.user.name}
+                  src={profile.user.avatar_url}
+                  size="xl"
+                  ring
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-semibold tracking-tight">
+                    {profile.user.name}
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {profile.user.email}
+                  </p>
+                  <Badge
+                    variant="secondary"
+                    className="mt-1.5 bg-blue-50 text-blue-700"
+                  >
+                    Patient
+                  </Badge>
+                </div>
+              </div>
+              <dl className="mt-5 space-y-3 border-t border-border pt-4 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Phone</dt>
+                  <dd className="text-right font-medium">
+                    {profile.user.phone || "Not added"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Date of birth</dt>
+                  <dd className="text-right font-medium">
+                    {profile.date_of_birth
+                      ? profile.date_of_birth.slice(0, 10)
+                      : "Not added"}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Address</dt>
+                  <dd className="max-w-[60%] text-right font-medium">
+                    {profile.address || "Not added"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-800">
+              Your profile details are only used for bookings and are never shown
+              on public doctor pages.
+            </div>
+          </aside>
+
+          <div className="space-y-6">
+            <AccountForm user={profile.user} />
+            <PatientDetailsForm profile={profile} />
+            <ChangePasswordForm />
+          </div>
         </div>
       )}
     </div>
